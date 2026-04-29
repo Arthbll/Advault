@@ -11,7 +11,7 @@
  *   - inline            : juste griser + curseur not-allowed (pour boutons, toggles)
  *
  * Usage :
- *   <PlanGate planId={planId} requiredPlan="dominion" feature="Automatic Mode">
+ *   <PlanGate planId={planId} requiredPlan="pro" feature="Automatic Mode">
  *     <MonComposant />
  *   </PlanGate>
  */
@@ -25,7 +25,7 @@ interface PlanGateProps {
   /** Plan actuel de l'utilisateur */
   planId: PlanId;
   /** Plan minimum requis pour accéder à cette feature */
-  requiredPlan: "operator" | "dominion";
+  requiredPlan: "solo" | "pro";
   /** Nom de la feature affiché dans l'overlay */
   feature: string;
   /** Sous-texte optionnel affiché sous le nom de la feature */

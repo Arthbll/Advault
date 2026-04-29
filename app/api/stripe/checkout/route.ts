@@ -23,10 +23,10 @@ export async function POST(request: Request) {
 
     // Valider que le priceId est l'un des nôtres
     const validPrices = [
-      STRIPE_PRICES.operator.monthly,
-      STRIPE_PRICES.operator.annual,
-      STRIPE_PRICES.dominion.monthly,
-      STRIPE_PRICES.dominion.annual,
+      STRIPE_PRICES.solo.monthly,
+      STRIPE_PRICES.solo.annual,
+      STRIPE_PRICES.pro.monthly,
+      STRIPE_PRICES.pro.annual,
     ];
     if (!validPrices.includes(priceId)) {
       return NextResponse.json({ error: "Invalid price" }, { status: 400 });

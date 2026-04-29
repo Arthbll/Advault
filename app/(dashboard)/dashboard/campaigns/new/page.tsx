@@ -862,7 +862,7 @@ export default function NewCampaignPage() {
   // ─────────────────────────────────────────────────────────────────────────────
   if (atLimit) {
     const limitLabel = campaignLimit === Infinity ? "∞" : campaignLimit;
-    const planName   = campaignLimit === 2 ? "Free" : campaignLimit === 20 ? "Operator" : "Dominion";
+    const planName   = campaignLimit === 2 ? "Free" : campaignLimit === 20 ? "Solo" : "Pro";
     return (
       <div style={{ minHeight: "100vh", background: "#04050a", display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 24px" }}>
         <motion.div
@@ -2328,7 +2328,7 @@ function StepDecisionRules({
         <div style={{ padding: "12px 16px", borderRadius: 14, background: "rgba(251,191,36,0.04)", border: "1px solid rgba(251,191,36,0.10)", display: "flex", alignItems: "flex-start", gap: 10 }}>
           <Lock size={11} color="rgba(253,230,138,0.55)" strokeWidth={1.3} style={{ marginTop: 2, flexShrink: 0 }} />
           <p style={{ fontSize: 11, color: "rgba(253,230,138,0.45)", margin: 0, lineHeight: 1.6 }}>
-            Les actions automatiques (kill/scale réel) nécessitent le plan Dominion. En mode recommandation, le moteur te signale ce qu&apos;il ferait — tu décides.
+            Les actions automatiques (kill/scale réel) nécessitent le plan Solo ou Pro. En mode recommandation, le moteur te signale ce qu&apos;il ferait — tu décides.
           </p>
         </div>
       )}

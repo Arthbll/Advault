@@ -115,9 +115,9 @@ export default function TermsPage() {
         <h2 style={H2_STYLE}>4. Plans and billing</h2>
         <p style={P_STYLE}>Helmperf offers several subscription plans:</p>
         <ul style={UL_STYLE}>
-          <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Observer</strong> — free, no credit card required</li>
-          <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Operator</strong> — €99/month or €79/month billed annually</li>
-          <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Dominion</strong> — €249/month or €199/month billed annually</li>
+          <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Free</strong> — free, no credit card required</li>
+          <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Solo</strong> — €99/month or €79/month billed annually</li>
+          <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Pro</strong> — €249/month or €199/month billed annually</li>
           <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Command</strong> — custom pricing for teams and agencies</li>
         </ul>
         <p style={P_STYLE}>Paid plans are billed in advance on a monthly or annual cycle. All prices are in EUR and exclude local taxes where applicable.</p>
@@ -125,7 +125,7 @@ export default function TermsPage() {
           <strong style={{ color: "rgba(255,255,255,0.70)" }}>Cancellation:</strong> You may cancel your subscription at any time from your account settings. Your plan remains active until the end of the current billing period. We do not offer prorated refunds for partial periods.
         </p>
         <p style={P_STYLE}>
-          <strong style={{ color: "rgba(255,255,255,0.70)" }}>Failed payments:</strong> If a payment fails, we will attempt to retry it up to 3 times over 7 days. If payment is not received, your account will be downgraded to the free Observer plan.
+          <strong style={{ color: "rgba(255,255,255,0.70)" }}>Failed payments:</strong> If a payment fails, we will attempt to retry it up to 3 times over 7 days. If payment is not received, your account will be downgraded to the Free plan.
         </p>
       </div>
 

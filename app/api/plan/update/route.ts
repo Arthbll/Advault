@@ -1,6 +1,6 @@
 /**
  * POST /api/plan/update
- * Body: { plan: "Observer" | "Operator" | "Dominion" | "Command" }
+ * Body: { plan: "Free" | "Solo" | "Pro" | "Command" }
  *
  * Met à jour le plan d'un utilisateur dans Supabase user_metadata.
  *
@@ -12,17 +12,27 @@
  *
  * Usage depuis un webhook Stripe :
  *   Authorization: Bearer $PLAN_UPDATE_SECRET
- *   Body: { userId: "uuid", plan: "Operator" }
+ *   Body: { userId: "uuid", plan: "Solo" }
  *
  * Usage admin :
  *   Authorization: Bearer $PLAN_UPDATE_SECRET
  *   Body: { userId: "uuid", plan: "Command" }
+ *
+ * Rétro-compat : les anciens labels (Observer/Operator/Dominion) sont encore
+ * acceptés et automatiquement mappés vers les nouveaux (Free/Solo/Pro).
  */
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
-const VALID_PLANS = ["Observer", "Operator", "Dominion", "Command"] as const;
+const VALID_PLANS = ["Free", "Solo", "Pro", "Command"] as const;
 type Plan = (typeof VALID_PLANS)[number];
+
+// Mapping des anciens labels vers les nouveaux (rétro-compat)
+const LEGACY_LABEL_MAP: Record<string, Plan> = {
+  Observer: "Free",
+  Operator: "Solo",
+  Dominion: "Pro",
+};
 
 export async function POST(req: NextRequest) {
   // ── Authentification par secret interne ───────────────────────────────────
@@ -46,7 +56,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "userId required" }, { status: 400 });
   }
 
-  if (!plan || !VALID_PLANS.includes(plan as Plan)) {
+  // Si un ancien label est envoyé (Observer/Operator/Dominion), on le mappe avant validation
+  const normalizedPlan = (plan && LEGACY_LABEL_MAP[plan]) ?? plan;
+
+  if (!normalizedPlan || !VALID_PLANS.includes(normalizedPlan as Plan)) {
     return NextResponse.json({ error: `Invalid plan. Valid: ${VALID_PLANS.join(", ")}` }, { status: 400 });
   }
 
@@ -68,12 +81,12 @@ export async function POST(req: NextRequest) {
   }
 
   const { error: updateError } = await adminClient.auth.admin.updateUserById(userId, {
-    user_metadata: { ...userData.user.user_metadata, plan },
+    user_metadata: { ...userData.user.user_metadata, plan: normalizedPlan },
   });
 
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, userId, plan });
+  return NextResponse.json({ ok: true, userId, plan: normalizedPlan });
 }

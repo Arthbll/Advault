@@ -48,7 +48,7 @@ interface PlanState {
 }
 
 export function usePlan(): PlanState {
-  const [planId, setPlanId] = useState<PlanId>("observer");
+  const [planId, setPlanId] = useState<PlanId>("free");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

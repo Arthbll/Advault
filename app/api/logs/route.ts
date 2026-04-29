@@ -9,7 +9,7 @@ import { PLANS } from "@/lib/plans";
 /**
  * GET /api/logs?type=KILL_SWITCH_TRIGGERED&limit=30
  * Returns recent log entries for the authenticated user.
- * Free plan (observer) → data capped to last 7 days (dataRetentionDays).
+ * Free plan → data capped to last 7 days (dataRetentionDays).
  */
 export async function GET(req: NextRequest) {
   const supabase = await createClient();

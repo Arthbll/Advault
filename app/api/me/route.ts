@@ -34,17 +34,19 @@ export async function GET() {
     ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
     : name.slice(0, 2).toUpperCase();
 
-  // Plan: observer → operator → dominion
-  const rawPlan = (meta.plan as string | undefined) ?? "observer";
-  const planId  = rawPlan.toLowerCase();                    // "observer" | "operator" | "dominion"
+  // Plan: free → solo → pro (rétro-compat: observer/operator/dominion encore acceptés)
+  const rawPlan = (meta.plan as string | undefined) ?? "free";
+  const planIdRaw = rawPlan.toLowerCase();
+  const legacyPlanMap: Record<string, string> = { observer: "free", operator: "solo", dominion: "pro" };
+  const planId = legacyPlanMap[planIdRaw] ?? planIdRaw;     // "free" | "solo" | "pro"
   const planLabels: Record<string, string> = {
-    observer: "Free",
-    operator: "Operator",
-    dominion: "Dominion",
+    free: "Free",
+    solo: "Solo",
+    pro:  "Pro",
   };
   const plan = planLabels[planId] ?? "Free";               // label affiché dans le chip
 
-  // Roles: admin > operator > member
+  // Roles: admin > operator > member  (le rôle "operator" reste distinct du plan Solo)
   const rawRole = (meta.role as string | undefined) ?? "operator";
   const role: string =
     rawRole === "admin"  ? "Admin"    :

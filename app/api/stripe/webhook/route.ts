@@ -14,7 +14,7 @@ import Stripe from "stripe";
  * Events gérés :
  *   - checkout.session.completed      → abonnement activé
  *   - customer.subscription.updated   → changement de plan ou renouvellement
- *   - customer.subscription.deleted   → annulation → retour observer
+ *   - customer.subscription.deleted   → annulation → retour free
  *   - invoice.payment_failed          → marquer past_due
  */
 
@@ -130,12 +130,12 @@ export async function POST(request: Request) {
           where: { stripeSubscriptionId: sub.id },
           data: {
             stripeSubscriptionStatus: "canceled",
-            planId:                   "observer",
+            planId:                   "free",
             planCurrentPeriodEnd:     null,
           },
         });
 
-        if (dbUser?.id) await updateSupabasePlan(dbUser.id, "observer");
+        if (dbUser?.id) await updateSupabasePlan(dbUser.id, "free");
         break;
       }
 

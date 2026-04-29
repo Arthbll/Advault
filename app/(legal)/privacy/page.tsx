@@ -114,7 +114,7 @@ export default function PrivacyPage() {
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>4. Data retention</h2>
         <p style={P_STYLE}>We retain your data for as long as your account is active. If you close your account, your data is deleted within 30 days, except where we are required by law to retain it longer.</p>
-        <p style={P_STYLE}>Campaign performance data and logs are retained according to the retention period of your plan (7 days for Observer, 30 days for Operator, 12 months for Dominion).</p>
+        <p style={P_STYLE}>Campaign performance data and logs are retained according to the retention period of your plan (7 days for Free, 30 days for Solo, 12 months for Pro).</p>
       </div>
 
       {/* 5. Security */}

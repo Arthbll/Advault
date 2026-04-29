@@ -476,7 +476,7 @@ export default function StatisticsPage() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  // Observer (Free) : page entièrement verrouillée
+  // Free : page entièrement verrouillée
   if (!canViewAnalytics) {
     return (
       <div style={{ minHeight: "100vh", background: BG, padding: "22px 26px 80px", color: C(0.88), display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -492,7 +492,7 @@ export default function StatisticsPage() {
             Analytics
           </p>
           <h2 style={{ fontSize: 32, fontWeight: 300, letterSpacing: "-0.04em", margin: "0 0 14px" }}>
-            Available on Operator
+            Available on Solo
           </h2>
           <p style={{ fontSize: 14, color: C(0.38), lineHeight: 1.7, margin: "0 0 28px" }}>
             Unlock performance trends, network breakdowns, campaign analysis and CSV export by upgrading your plan.
@@ -508,7 +508,7 @@ export default function StatisticsPage() {
             }}
           >
             <Lock size={12} strokeWidth={2} />
-            Upgrade to Operator
+            Upgrade to Solo
           </Link>
         </div>
       </div>
@@ -608,7 +608,7 @@ export default function StatisticsPage() {
                 padding: "9px 16px", fontSize: 13, cursor: "pointer",
                 display: "flex", alignItems: "center", gap: 6,
                 textDecoration: "none", opacity: 0.7,
-              }} title="CSV export available on Dominion">
+              }} title="CSV export available on Pro">
                 <Lock size={11} strokeWidth={1.8} />
                 CSV
               </Link>
@@ -877,7 +877,7 @@ export default function StatisticsPage() {
                     ? netRows.map(n => <NetRow key={n.key} name={n.label} profit={n.profit} roi={n.roi} pct={n.pct} color={n.color} />)
                     : <div style={{ color: C(0.28), fontSize: 12 }}>No network data for this period.</div>
                 ) : (
-                  <PlanGate planId={planId} requiredPlan="dominion" feature="Network breakdown" description="Drill-down by network available on Dominion.">
+                  <PlanGate planId={planId} requiredPlan="pro" feature="Network breakdown" description="Drill-down by network available on Pro.">
                     <div style={{ height: 120 }} />
                   </PlanGate>
                 )}
@@ -905,7 +905,7 @@ export default function StatisticsPage() {
                     </div>
                   </div>
                 ) : (
-                  <PlanGate planId={planId} requiredPlan="dominion" feature="Geo breakdown" description="Country-level ROI analysis available on Dominion.">
+                  <PlanGate planId={planId} requiredPlan="pro" feature="Geo breakdown" description="Country-level ROI analysis available on Pro.">
                     <div style={{ height: 120 }} />
                   </PlanGate>
                 )}

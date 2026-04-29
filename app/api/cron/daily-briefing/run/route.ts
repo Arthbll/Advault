@@ -164,8 +164,8 @@ async function sendProductionBriefings(): Promise<NextResponse> {
 
   // Récupère tous les vrais utilisateurs (hors démo) qui n'ont pas encore
   // reçu leur briefing aujourd'hui ET dont le plan autorise le briefing
-  // (Free / observer → canReceiveBriefing: false → exclus du cron)
-  const PLANS_WITH_BRIEFING = ["operator", "dominion"] as const;
+  // (Free → canReceiveBriefing: false → exclus du cron)
+  const PLANS_WITH_BRIEFING = ["solo", "pro"] as const;
 
   const users = await prisma.user.findMany({
     where: {

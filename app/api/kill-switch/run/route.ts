@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     const planId = await getSessionPlanId();
     if (!PLANS[planId].canUseKillSwitch) {
       return NextResponse.json(
-        { error: "Kill-Switch requires an Operator or Dominion plan." },
+        { error: "Kill-Switch requires a Solo or Pro plan." },
         { status: 403 },
       );
     }

@@ -45,3 +45,6 @@ research/
 helmperf-research/
 landing-mockup.html
 *.docx
+
+# Claude Code personal settings (per-user, not committed)
+.claude/settings.local.json

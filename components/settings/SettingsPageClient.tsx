@@ -49,15 +49,15 @@ interface PendingInviteData {
 }
 
 interface StripeData {
-  planId: string;                   // observer | operator | dominion
+  planId: string;                   // free | solo | pro
   subscriptionStatus: string | null; // active | canceled | past_due | null
   periodEnd: string | null;          // ISO date
   hasSubscription: boolean;
   prices: {
-    operatorMonthly: string;
-    operatorAnnual: string;
-    dominionMonthly: string;
-    dominionAnnual: string;
+    soloMonthly: string;
+    soloAnnual: string;
+    proMonthly: string;
+    proAnnual: string;
   };
 }
 
@@ -253,7 +253,7 @@ export default function SettingsPageClient({
   connectedCount,
   accounts,
   ksSettings,
-  plan = "Observer",
+  plan = "Free",
   teamMembers: initialTeamMembers = [],
   pendingInvites: initialPendingInvites = [],
   timezone: initialTimezone = "UTC",
@@ -355,7 +355,7 @@ export default function SettingsPageClient({
 
     try {
       // Si l'utilisateur a déjà un abonnement actif → Customer Portal pour gérer
-      if (stripeData.hasSubscription && newPlan !== "observer") {
+      if (stripeData.hasSubscription && newPlan !== "free") {
         const res = await fetch("/api/stripe/portal", { method: "POST" });
         const data = await res.json() as { url?: string; error?: string };
         if (data.url) { window.location.href = data.url; return; }
@@ -365,10 +365,10 @@ export default function SettingsPageClient({
 
       // Sinon → Stripe Checkout avec le bon priceId
       const priceMap: Record<string, string> = {
-        operator_monthly:  stripeData.prices.operatorMonthly,
-        operator_annual:   stripeData.prices.operatorAnnual,
-        dominion_monthly:  stripeData.prices.dominionMonthly,
-        dominion_annual:   stripeData.prices.dominionAnnual,
+        solo_monthly:  stripeData.prices.soloMonthly,
+        solo_annual:   stripeData.prices.soloAnnual,
+        pro_monthly:   stripeData.prices.proMonthly,
+        pro_annual:    stripeData.prices.proAnnual,
       };
       const key = `${newPlan.toLowerCase()}_${annual ? "annual" : "monthly"}`;
       const priceId = priceMap[key];
@@ -821,27 +821,27 @@ export default function SettingsPageClient({
       tone: ToneKey;
     }[] = [
       {
-        id: "observer",
-        label: "Observer",
+        id: "free",
+        label: "Free",
         tagline: "Read-only visibility into your traffic",
         price: "Free",
         features: ["Performance dashboard", "Analytics & statistics", "Transaction history", "Vault access"],
         tone: "white",
       },
       {
-        id: "operator",
-        label: "Operator",
+        id: "solo",
+        label: "Solo",
         tagline: "Active campaign management",
         price: "€99/mo",
-        features: ["Everything in Observer", "Campaign execution", "Decision Engine", "Postback tracking"],
+        features: ["Everything in Free", "Campaign execution", "Decision Engine", "Postback tracking"],
         tone: "sky",
       },
       {
-        id: "dominion",
-        label: "Dominion",
+        id: "pro",
+        label: "Pro",
         tagline: "Advanced automation & analytics",
         price: "€249/mo",
-        features: ["Everything in Operator", "Engine defaults & rules", "Advanced ROI tracking", "Priority sync intervals"],
+        features: ["Everything in Solo", "Engine defaults & rules", "Advanced ROI tracking", "Priority sync intervals"],
         tone: "violet",
       },
       {
@@ -849,13 +849,13 @@ export default function SettingsPageClient({
         label: "Command",
         tagline: "Full workspace with team management",
         price: "Custom",
-        features: ["Everything in Dominion", "Invite team members", "Role-based access", "Shared workspace"],
+        features: ["Everything in Pro", "Invite team members", "Role-based access", "Shared workspace"],
         tone: "rose",
       },
     ];
 
-    const PLAN_ORDER = ["observer", "operator", "dominion", "command"];
-    const activePlanId = stripeData?.planId ?? "observer";
+    const PLAN_ORDER = ["free", "solo", "pro", "command"];
+    const activePlanId = stripeData?.planId ?? "free";
     const currentIdx = PLAN_ORDER.indexOf(activePlanId);
 
     return (
@@ -982,12 +982,12 @@ export default function SettingsPageClient({
                   </a>
                 ) : (
                   <button
-                    disabled={isCurrent || planLoading === p.id || p.id === "observer" || p.id === "command"}
-                    onClick={() => !isCurrent && p.id !== "observer" && p.id !== "command" && handlePlanChange(p.id)}
+                    disabled={isCurrent || planLoading === p.id || p.id === "free" || p.id === "command"}
+                    onClick={() => !isCurrent && p.id !== "free" && p.id !== "command" && handlePlanChange(p.id)}
                     style={{
                       marginTop: 22, width: "100%", borderRadius: 14, padding: "10px 0",
                       fontSize: 12, fontWeight: 500,
-                      cursor: (isCurrent || p.id === "observer" || p.id === "command") ? "default" : "pointer",
+                      cursor: (isCurrent || p.id === "free" || p.id === "command") ? "default" : "pointer",
                       border: isCurrent ? `1px solid ${t.border}` : "1px solid rgba(255,255,255,0.10)",
                       background: isCurrent ? t.bg : isUpgrade ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.04)",
                       color: isCurrent ? t.text : isUpgrade ? "rgba(255,255,255,0.70)" : "rgba(255,255,255,0.35)",
@@ -999,7 +999,7 @@ export default function SettingsPageClient({
                       ? "Redirecting…"
                       : isCurrent
                       ? "Current plan"
-                      : p.id === "observer"
+                      : p.id === "free"
                       ? "Free forever"
                       : isUpgrade
                       ? `Upgrade to ${p.label} →`

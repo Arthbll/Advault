@@ -5,13 +5,16 @@
  * Importé côté serveur ET côté client — ne jamais y mettre de secrets.
  *
  * Plans :
- *   observer  → Free       — 3 campagnes, 1 réseau, reco only, 7j historique
- *   operator  → Operator   — 50 campagnes, tous réseaux, mode auto, 10min scan
- *   dominion  → Dominion   — illimité, mode auto, 1min scan, export CSV, support prio
- *   agency    → Agence     — tarif custom (géré hors app)
+ *   free    → Free      — 3 campagnes, 1 réseau, reco only, 7j historique
+ *   solo    → Solo      — 50 campagnes, tous réseaux, mode auto, 10min scan
+ *   pro     → Pro       — illimité, mode auto, 1min scan, export CSV, support prio
+ *   agency  → Agency    — tarif custom (géré hors app)
+ *
+ * Rétro-compat : les anciens IDs (observer/operator/dominion) sont toujours
+ * acceptés en entrée par normalizePlanId() — ils sont mappés vers les nouveaux.
  */
 
-export const PLAN_IDS = ["observer", "operator", "dominion"] as const;
+export const PLAN_IDS = ["free", "solo", "pro"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export interface PlanConfig {
@@ -56,13 +59,13 @@ export interface PlanConfig {
 
   // ── Upgrade ──────────────────────────────────────────────────────────────────
   /** Plan supérieur requis pour débloquer */
-  upgradeTo?: "operator" | "dominion" | "agency";
+  upgradeTo?: "solo" | "pro" | "agency";
   /** Label du bouton d'upgrade */
   upgradeLabel?: string;
 }
 
 export const PLANS: Record<PlanId, PlanConfig> = {
-  observer: {
+  free: {
     label: "Free",
 
     campaignLimit:          3,
@@ -83,12 +86,12 @@ export const PLANS: Record<PlanId, PlanConfig> = {
 
     canReceiveBriefing: false,
 
-    upgradeTo:    "operator",
-    upgradeLabel: "Upgrade to Operator",
+    upgradeTo:    "solo",
+    upgradeLabel: "Upgrade to Solo",
   },
 
-  operator: {
-    label: "Operator",
+  solo: {
+    label: "Solo",
 
     campaignLimit:          50,
     networkConnectionLimit: null,   // tous les réseaux
@@ -108,12 +111,12 @@ export const PLANS: Record<PlanId, PlanConfig> = {
 
     canReceiveBriefing: true,
 
-    upgradeTo:    "dominion",
-    upgradeLabel: "Upgrade to Dominion",
+    upgradeTo:    "pro",
+    upgradeLabel: "Upgrade to Pro",
   },
 
-  dominion: {
-    label: "Dominion",
+  pro: {
+    label: "Pro",
 
     campaignLimit:          Infinity,
     networkConnectionLimit: null,
@@ -136,20 +139,31 @@ export const PLANS: Record<PlanId, PlanConfig> = {
 };
 
 /**
+ * Mapping des anciens IDs vers les nouveaux (rétro-compat avec la DB existante).
+ */
+const LEGACY_PLAN_ID_MAP: Record<string, PlanId> = {
+  observer: "free",
+  operator: "solo",
+  dominion: "pro",
+};
+
+/**
  * Normalise n'importe quelle string en PlanId valide.
- * "Observer", "OPERATOR", "dominion" → tous retournent le bon PlanId.
- * Valeur inconnue → "observer" (plan le plus restrictif par sécurité).
+ * "Free", "SOLO", "pro" → tous retournent le bon PlanId.
+ * Anciens IDs (observer/operator/dominion) → mappés automatiquement.
+ * Valeur inconnue → "free" (plan le plus restrictif par sécurité).
  */
 export function normalizePlanId(raw: string | null | undefined): PlanId {
   const lower = (raw ?? "").toLowerCase().trim();
   if (PLAN_IDS.includes(lower as PlanId)) return lower as PlanId;
-  return "observer";
+  if (LEGACY_PLAN_ID_MAP[lower]) return LEGACY_PLAN_ID_MAP[lower];
+  return "free";
 }
 
 /**
  * Retourne true si planId est >= requiredPlan dans la hiérarchie.
- * Ex: hasAccess("dominion", "operator") → true
- *     hasAccess("observer", "operator") → false
+ * Ex: hasAccess("pro", "solo") → true
+ *     hasAccess("free", "solo") → false
  */
 export function hasAccess(planId: PlanId, requiredPlan: PlanId): boolean {
   return PLAN_IDS.indexOf(planId) >= PLAN_IDS.indexOf(requiredPlan);

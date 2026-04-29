@@ -14,7 +14,7 @@ import { CampaignStatus } from "@prisma/client";
 export async function getSessionPlanId(): Promise<PlanId> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return "observer";
+  if (!user) return "free";
   const meta = (user.user_metadata as Record<string, unknown> | null) ?? {};
   return normalizePlanId(meta.plan as string | undefined);
 }
@@ -27,7 +27,7 @@ export async function checkCampaignLimit(userId: string, planId: PlanId): Promis
 }> {
   const limit = PLANS[planId].campaignLimit;
 
-  // Dominion = illimité, pas besoin de compter
+  // Pro = illimité, pas besoin de compter
   if (limit === Infinity) {
     return { allowed: true, current: 0, limit: Infinity };
   }

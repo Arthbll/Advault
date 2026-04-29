@@ -14,19 +14,20 @@ export default async function SettingsPage() {
   if (!user) redirect("/login");
 
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const userPlan: string = (meta.plan as string | undefined) ?? "Observer";
+  const userPlan: string = (meta.plan as string | undefined) ?? "Free";
 
   // Stripe data from DB
   let stripeData = {
-    planId: "observer",
+    planId: "free",
     subscriptionStatus: null as string | null,
     periodEnd: null as string | null,
     hasSubscription: false,
     prices: {
-      operatorMonthly: process.env.STRIPE_PRICE_OPERATOR_MONTHLY ?? "",
-      operatorAnnual:  process.env.STRIPE_PRICE_OPERATOR_ANNUAL  ?? "",
-      dominionMonthly: process.env.STRIPE_PRICE_DOMINION_MONTHLY ?? "",
-      dominionAnnual:  process.env.STRIPE_PRICE_DOMINION_ANNUAL  ?? "",
+      // Fallback sur les anciennes env vars (OPERATOR/DOMINION) tant que Vercel n'est pas mis à jour
+      soloMonthly: process.env.STRIPE_PRICE_SOLO_MONTHLY ?? process.env.STRIPE_PRICE_OPERATOR_MONTHLY ?? "",
+      soloAnnual:  process.env.STRIPE_PRICE_SOLO_ANNUAL  ?? process.env.STRIPE_PRICE_OPERATOR_ANNUAL  ?? "",
+      proMonthly:  process.env.STRIPE_PRICE_PRO_MONTHLY  ?? process.env.STRIPE_PRICE_DOMINION_MONTHLY ?? "",
+      proAnnual:   process.env.STRIPE_PRICE_PRO_ANNUAL   ?? process.env.STRIPE_PRICE_DOMINION_ANNUAL  ?? "",
     },
   };
 
@@ -48,7 +49,7 @@ export default async function SettingsPage() {
     if (dbUser) {
       stripeData = {
         ...stripeData,
-        planId:             dbUser.planId ?? "observer",
+        planId:             dbUser.planId ?? "free",
         subscriptionStatus: dbUser.stripeSubscriptionStatus ?? null,
         periodEnd:          dbUser.planCurrentPeriodEnd?.toISOString() ?? null,
         hasSubscription:    !!dbUser.stripeSubscriptionId && dbUser.stripeSubscriptionStatus === "active",

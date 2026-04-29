@@ -39,7 +39,7 @@ import { normalizePlanId, PLANS } from "@/lib/plans";
 // ─── Rate limiter in-process ──────────────────────────────────────────────────
 // Deux fenêtres :
 //   - 500/minute  → garde-fou anti-burst pour tous les plans
-//   - 500/day     → plafond journalier pour les Free (observer)
+//   - 500/day     → plafond journalier pour les Free
 //
 // Note: par process Vercel. Sur plusieurs instances, la limite effective est
 // RATE_LIMIT * instanceCount — acceptable pour un garde-fou souple.
@@ -133,7 +133,7 @@ export async function GET(req: NextRequest) {
   //
   // Deux niveaux :
   //   a) Anti-burst : 500/min pour tous les plans
-  //   b) Plafond journalier : 500/jour pour Free (observer)
+  //   b) Plafond journalier : 500/jour pour Free
   //
   // Appliqué APRÈS la dédup : seules les conversions non-dupliquées consomment
   // un slot. Si la limite est dépassée, on répond 200 OK + { limited: true }
@@ -147,7 +147,7 @@ export async function GET(req: NextRequest) {
   let dailyCount   = 0;
   try {
     const dbUser = await prisma.user.findUnique({ where: { id: uid }, select: { planId: true } });
-    const planId = normalizePlanId(dbUser?.planId ?? "observer");
+    const planId = normalizePlanId(dbUser?.planId ?? "free");
     const { postbacksPerDay } = PLANS[planId];
     if (postbacksPerDay !== null) {
       const dayCheck = checkRateLimit(`${uid}:day`, postbacksPerDay, WINDOW_DAY_MS);

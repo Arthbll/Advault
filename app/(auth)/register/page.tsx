@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, AlertCircle, CheckCircle } from "lucide-react";
 import { register, signInWithGoogle, signInWithApple } from "@/app/actions/auth";
+import { normalizePlanId } from "@/lib/plans";
 
 const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
@@ -72,15 +73,16 @@ function OrDivider() {
 }
 
 const PLAN_META: Record<string, { label: string; color: string; note: string }> = {
-  observer: { label: "Observer",  color: "rgba(255,255,255,0.55)", note: "Free — no credit card required" },
-  operator: { label: "Operator",  color: "rgba(196,181,253,1)",    note: "€99/month · billed after your free period" },
-  dominion: { label: "Dominion",  color: "rgba(74,222,128,0.90)",  note: "€249/month · billed after your free period" },
+  free: { label: "Free", color: "rgba(255,255,255,0.55)", note: "Free — no credit card required" },
+  solo: { label: "Solo", color: "rgba(196,181,253,1)",    note: "€99/month · billed after your free period" },
+  pro:  { label: "Pro",  color: "rgba(74,222,128,0.90)",  note: "€249/month · billed after your free period" },
 };
 
 function RegisterInner() {
   const searchParams = useSearchParams();
-  const planKey  = (searchParams.get("plan") ?? "observer").toLowerCase();
-  const planMeta = PLAN_META[planKey] ?? PLAN_META.observer;
+  // normalizePlanId mappe automatiquement les anciens IDs (observer/operator/dominion) → free/solo/pro
+  const planKey  = normalizePlanId(searchParams.get("plan"));
+  const planMeta = PLAN_META[planKey] ?? PLAN_META.free;
 
   const [error,    setError]   = useState<string | null>(null);
   const [success,  setSuccess] = useState<string | null>(null);
@@ -179,7 +181,7 @@ function RegisterInner() {
             <div>
               <p style={{ fontSize: 20, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.92)", margin: "0 0 10px" }}>Account created.</p>
               <p style={{ fontSize: 13, lineHeight: 1.75, color: "rgba(255,255,255,0.38)", margin: 0, maxWidth: "26ch" }}>Check your inbox and click the confirmation link to activate your account.</p>
-              {planKey !== "observer" && (
+              {planKey !== "free" && (
                 <p style={{ fontSize: 12, marginTop: 8, lineHeight: 1.65, color: "rgba(255,255,255,0.22)", maxWidth: "26ch" }}>Your {planMeta.label} plan will be set up after confirmation.</p>
               )}
             </div>
@@ -216,7 +218,7 @@ function RegisterInner() {
               {/* Headline + plan badge */}
               <div style={{ marginBottom: 22 }}>
                 <p style={{ fontSize: 22, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.90)", margin: "0 0 10px", lineHeight: 1.2 }}>Create your account.</p>
-                {planKey !== "observer" ? (
+                {planKey !== "free" ? (
                   <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 11, color: "rgba(255,255,255,0.28)" }}>Plan selected:</span>
                     <span style={{ fontSize: 11, fontWeight: 600, color: planMeta.color }}>{planMeta.label}</span>
