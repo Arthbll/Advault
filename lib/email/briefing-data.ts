@@ -70,7 +70,7 @@ export async function buildRealBriefingData(
     userId,
     firstName,
     timezone = "UTC",
-    dashboardUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://profitdash.app",
+    dashboardUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://helmperf.app",
   } = params;
 
   const { from, to } = last24h();

@@ -11,7 +11,7 @@
 // Un seul user fictif. Toutes les données démo (campagnes, conversions, logs)
 // sont scopées à ce userId via les contraintes Prisma (onDelete: Cascade).
 // Supprimer ce user = propre et total, rien ne reste orphelin.
-export const DEMO_USER_EMAIL = "demo@profitdash.internal";
+export const DEMO_USER_EMAIL = "demo@helmperf.internal";
 export const DEMO_USER_FIRSTNAME = "Arthur";
 
 // Domaine .internal → jamais routable publiquement (RFC 6762).

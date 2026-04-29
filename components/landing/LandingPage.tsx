@@ -275,7 +275,7 @@ function HeroSection() {
                 fontSize: 20, lineHeight: "34px", color: T_MUTED,
               }}
             >
-              ProfitDash detects leaking campaigns, reads real profit, and helps you kill, watch, or scale before more budget disappears.
+              Helmperf detects leaking campaigns, reads real profit, and helps you kill, watch, or scale before more budget disappears.
             </motion.p>
 
             <motion.div
@@ -709,7 +709,7 @@ function LosingCampaignSection() {
               </div>
               <div style={{ height: 1, background: BORDER_FAINT, marginBottom: 22 }} />
               <div style={{ fontSize: 15, lineHeight: "28px", color: "rgba(255,255,255,0.36)", maxWidth: "54ch" }}>
-                Budget is draining. The signal is there. But without ProfitDash, the operator does not see it until it is too late.
+                Budget is draining. The signal is there. But without Helmperf, the operator does not see it until it is too late.
               </div>
             </div>
           </div>
@@ -719,7 +719,7 @@ function LosingCampaignSection() {
         <motion.div style={{ ...LAYER, opacity: p1Op }}>
           <div style={{ width: "100%", maxWidth: 860 }}>
             <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.22em", color: "rgba(251,191,36,0.80)", marginBottom: 28 }}>
-              ProfitDash detects the anomaly
+              Helmperf detects the anomaly
             </div>
             <div style={{ ...CARD, padding: "36px 40px" }}>
               <motion.div style={{ height: 72, marginBottom: 24, opacity: sigOp, y: sigY }}>
@@ -746,7 +746,7 @@ function LosingCampaignSection() {
               </div>
               <div style={{ height: 1, background: BORDER_FAINT, marginBottom: 22 }} />
               <div style={{ fontSize: 15, lineHeight: "28px", color: "rgba(255,255,255,0.36)", maxWidth: "54ch" }}>
-                ProfitDash reads the pattern across all connected networks. ROI below threshold. Confidence confirmed. The campaign is flagged for immediate action.
+                Helmperf reads the pattern across all connected networks. ROI below threshold. Confidence confirmed. The campaign is flagged for immediate action.
               </div>
             </div>
           </div>
@@ -1101,7 +1101,7 @@ function EngineRevealSection() {
                     <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.2em", color: T_DIM }}>Average ROI lift</div>
                   </div>
                   <div style={{ fontSize: 13, color: T_DIM, lineHeight: "22px" }}>
-                    When a campaign earns it, ProfitDash tells you exactly when and how hard to push.
+                    When a campaign earns it, Helmperf tells you exactly when and how hard to push.
                   </div>
                 </motion.div>
               </motion.div>
@@ -1796,7 +1796,7 @@ function PricingSection() {
                   <span style={{ fontSize: 13, color: T_MUTED }}>{f}</span>
                 </div>
               ))}
-              <a href="mailto:hello@profitdash.io" style={{ textDecoration: "none", display: "block", marginTop: 24 }}>
+              <a href="mailto:hello@helmperf.com" style={{ textDecoration: "none", display: "block", marginTop: 24 }}>
                 <button style={{ width: "100%", height: 46, borderRadius: 11, border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)", fontSize: 14, fontWeight: 600, color: T_PRIMARY, cursor: "pointer" }}>
                   Talk to us →
                 </button>
@@ -1816,7 +1816,7 @@ function PricingSection() {
 
 const FAQ_ITEMS = [
   {
-    q: "Does ProfitDash make decisions automatically, or do I decide?",
+    q: "Does Helmperf make decisions automatically, or do I decide?",
     a: "Both — and you choose per campaign. In automatic mode, the engine acts directly: it pauses or scales campaigns without waiting for your input. In recommendation mode, it logs exactly what it would have done and flags it for your review. You can mix modes freely across campaigns.",
   },
   {
@@ -1829,7 +1829,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How does revenue tracking work?",
-    a: "ProfitDash generates a unique postback URL for your workspace. You paste it into your affiliate network or tracker, and revenue signals start flowing automatically — no manual imports, no spreadsheets, no guesswork.",
+    a: "Helmperf generates a unique postback URL for your workspace. You paste it into your affiliate network or tracker, and revenue signals start flowing automatically — no manual imports, no spreadsheets, no guesswork.",
   },
   {
     q: "Can I exclude a campaign from automation?",
@@ -1990,7 +1990,7 @@ function RecommendVsAutoSection() {
               color: T_PRIMARY, lineHeight: 1.1, marginBottom: 14,
             }}>The engine advises.<br />You decide.</h3>
             <p style={{ fontSize: 14, lineHeight: "26px", color: "rgba(255,255,255,0.40)", marginBottom: 28, maxWidth: "32ch" }}>
-              ProfitDash logs every action it would have taken. You review, approve, or dismiss — at your own pace.
+              Helmperf logs every action it would have taken. You review, approve, or dismiss — at your own pace.
             </p>
 
             {/* Mock recommendation card — rows stagger in */}
@@ -2083,7 +2083,7 @@ function RecommendVsAutoSection() {
               color: T_PRIMARY, lineHeight: 1.1, marginBottom: 14,
             }}>The engine acts.<br />While you sleep.</h3>
             <p style={{ fontSize: 14, lineHeight: "26px", color: "rgba(255,255,255,0.40)", marginBottom: 28, maxWidth: "32ch" }}>
-              ProfitDash calls the ad network API directly. Campaigns get killed, scaled, or held — with no action required from you.
+              Helmperf calls the ad network API directly. Campaigns get killed, scaled, or held — with no action required from you.
             </p>
 
             {/* Mock automatic execution log — entries type in one by one */}
@@ -2182,7 +2182,7 @@ function TrustSection() {
             Credibility is a feature.
           </h2>
           <p style={{ marginTop: 18, maxWidth: "36ch", margin: "18px auto 0", fontSize: 17, lineHeight: "30px", color: T_MUTED }}>
-            An engine that touches live campaigns has to earn trust. Here is how ProfitDash does it.
+            An engine that touches live campaigns has to earn trust. Here is how Helmperf does it.
           </p>
         </div>
 
@@ -2315,8 +2315,8 @@ function Footer() {
             <p style={{ fontSize: 14, lineHeight: "23px", color: T_DIM, maxWidth: "30ch", marginBottom: 22 }}>
               Autonomous campaign operator for media buyers. Kill leaks. Scale winners. Sleep better.
             </p>
-            <a href="mailto:hello@profitdash.io" style={{ fontSize: 13, color: "rgba(255,255,255,0.36)", textDecoration: "none" }}>
-              hello@profitdash.io
+            <a href="mailto:hello@helmperf.com" style={{ fontSize: 13, color: "rgba(255,255,255,0.36)", textDecoration: "none" }}>
+              hello@helmperf.com
             </a>
           </div>
 
@@ -2357,7 +2357,7 @@ function Footer() {
           display: "flex", alignItems: "center", justifyContent: "space-between",
           fontSize: 12, color: T_DIM,
         }}>
-          <span>© {new Date().getFullYear()} ProfitDash. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Helmperf. All rights reserved.</span>
           <span style={{ color: "rgba(255,255,255,0.18)" }}>Built for media buyers who move fast.</span>
         </div>
       </div>

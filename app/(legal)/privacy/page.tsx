@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Privacy Policy — ProfitDash",
-  description: "How ProfitDash collects, uses and protects your data.",
+  title: "Privacy Policy — Helmperf",
+  description: "How Helmperf collects, uses and protects your data.",
 };
 
 const SECTION_STYLE = {
@@ -65,10 +65,10 @@ export default function PrivacyPage() {
       {/* Intro */}
       <div style={SECTION_STYLE}>
         <p style={P_STYLE}>
-          ProfitDash ("we", "us", "our") is committed to protecting your privacy. This Privacy Policy explains what data we collect, why we collect it, how we use it, and what rights you have over it.
+          Helmperf ("we", "us", "our") is committed to protecting your privacy. This Privacy Policy explains what data we collect, why we collect it, how we use it, and what rights you have over it.
         </p>
         <p style={P_STYLE}>
-          By using ProfitDash, you agree to the practices described in this policy. If you do not agree, please stop using the service and contact us at <a href="mailto:hello@profitdash.io" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@profitdash.io</a>.
+          By using Helmperf, you agree to the practices described in this policy. If you do not agree, please stop using the service and contact us at <a href="mailto:hello@helmperf.com" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@helmperf.com</a>.
         </p>
       </div>
 
@@ -76,9 +76,9 @@ export default function PrivacyPage() {
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>1. Data we collect</h2>
         <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Account data:</strong> When you register, we collect your email address and a hashed password. We do not store your password in plain text.</p>
-        <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Ad network credentials:</strong> API keys and tokens you connect to ProfitDash are encrypted at rest using AES-256. They are used solely to sync campaign data on your behalf and are never shared with third parties.</p>
+        <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Ad network credentials:</strong> API keys and tokens you connect to Helmperf are encrypted at rest using AES-256. They are used solely to sync campaign data on your behalf and are never shared with third parties.</p>
         <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Campaign and performance data:</strong> Spend, revenue, clicks, impressions, and ROI data synced from your connected ad networks. This data belongs to you.</p>
-        <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Postback / conversion data:</strong> Revenue events sent to your unique ProfitDash postback URL, including click IDs, payout amounts, and conversion timestamps.</p>
+        <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Postback / conversion data:</strong> Revenue events sent to your unique Helmperf postback URL, including click IDs, payout amounts, and conversion timestamps.</p>
         <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Usage data:</strong> Pages visited, features used, browser type, operating system, and approximate IP-based location. This is used to improve the product.</p>
         <p style={P_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Support communications:</strong> If you contact us by email, we retain those messages to resolve your request and improve our service.</p>
       </div>
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>2. How we use your data</h2>
         <ul style={UL_STYLE}>
-          <li style={LI_STYLE}>To provide, maintain and improve the ProfitDash service</li>
+          <li style={LI_STYLE}>To provide, maintain and improve the Helmperf service</li>
           <li style={LI_STYLE}>To sync campaign data from your connected ad networks on your behalf</li>
           <li style={LI_STYLE}>To power the Decision Engine rules you have configured</li>
           <li style={LI_STYLE}>To send you the daily briefing email and operational alerts</li>
@@ -102,7 +102,7 @@ export default function PrivacyPage() {
       {/* 3. Data sharing */}
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>3. Data sharing and third parties</h2>
-        <p style={P_STYLE}>We use the following sub-processors to operate ProfitDash:</p>
+        <p style={P_STYLE}>We use the following sub-processors to operate Helmperf:</p>
         <ul style={UL_STYLE}>
           <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Supabase</strong> — database and authentication (servers in EU/US)</li>
           <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Vercel</strong> — hosting and deployment infrastructure</li>
@@ -127,7 +127,7 @@ export default function PrivacyPage() {
           <li style={LI_STYLE}>Access to production systems is restricted to authorized personnel</li>
           <li style={LI_STYLE}>Multi-factor authentication is available and encouraged</li>
         </ul>
-        <p style={P_STYLE}>No system is 100% secure. If you discover a security issue, please contact us immediately at <a href="mailto:hello@profitdash.io" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@profitdash.io</a>.</p>
+        <p style={P_STYLE}>No system is 100% secure. If you discover a security issue, please contact us immediately at <a href="mailto:hello@helmperf.com" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@helmperf.com</a>.</p>
       </div>
 
       {/* 6. Your rights */}
@@ -141,13 +141,13 @@ export default function PrivacyPage() {
           <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Portability:</strong> Request your data in a structured, machine-readable format</li>
           <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Objection:</strong> Object to certain types of processing</li>
         </ul>
-        <p style={P_STYLE}>To exercise any of these rights, contact us at <a href="mailto:hello@profitdash.io" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@profitdash.io</a>. We will respond within 30 days.</p>
+        <p style={P_STYLE}>To exercise any of these rights, contact us at <a href="mailto:hello@helmperf.com" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@helmperf.com</a>. We will respond within 30 days.</p>
       </div>
 
       {/* 7. Cookies */}
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>7. Cookies</h2>
-        <p style={P_STYLE}>ProfitDash uses only essential cookies required for authentication and session management. We do not use tracking, advertising, or analytics cookies. We do not use third-party cookie services.</p>
+        <p style={P_STYLE}>Helmperf uses only essential cookies required for authentication and session management. We do not use tracking, advertising, or analytics cookies. We do not use third-party cookie services.</p>
       </div>
 
       {/* 8. Changes */}
@@ -166,10 +166,10 @@ export default function PrivacyPage() {
           background: "rgba(255,255,255,0.025)",
           fontSize: 14, color: "rgba(255,255,255,0.54)",
         }}>
-          <div style={{ marginBottom: 4 }}><strong style={{ color: "rgba(255,255,255,0.72)" }}>ProfitDash</strong></div>
+          <div style={{ marginBottom: 4 }}><strong style={{ color: "rgba(255,255,255,0.72)" }}>Helmperf</strong></div>
           <div>
-            <a href="mailto:hello@profitdash.io" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>
-              hello@profitdash.io
+            <a href="mailto:hello@helmperf.com" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>
+              hello@helmperf.com
             </a>
           </div>
         </div>

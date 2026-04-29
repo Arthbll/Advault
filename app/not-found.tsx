@@ -82,7 +82,7 @@ export default function NotFound() {
         </motion.div>
 
         <p style={{ fontSize: 10, color: "rgba(255,255,255,0.1)", marginTop: 4, letterSpacing: "0.04em" }}>
-          ProfitDash · Erreur 404
+          Helmperf · Erreur 404
         </p>
       </motion.div>
     </div>

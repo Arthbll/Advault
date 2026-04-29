@@ -969,7 +969,7 @@ export default function SettingsPageClient({
                 {/* CTA */}
                 {p.id === "command" && !isCurrent ? (
                   <a
-                    href="mailto:arthur.bonelli67@gmail.com?subject=Command Plan — ProfitDash&body=Hi, I'm interested in the Command plan."
+                    href="mailto:arthur.bonelli67@gmail.com?subject=Command Plan — Helmperf&body=Hi, I'm interested in the Command plan."
                     style={{
                       marginTop: 22, display: "block", width: "100%", borderRadius: 14, padding: "10px 0",
                       fontSize: 12, fontWeight: 500, textAlign: "center", textDecoration: "none",
@@ -1633,7 +1633,7 @@ export default function SettingsPageClient({
           overflow: "hidden", position: "sticky", top: 32,
         }}>
           <div style={{ padding: "28px 24px 22px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-            <div style={{ fontSize: 22, fontWeight: 200, letterSpacing: "-0.04em" }}>ProfitDash</div>
+            <div style={{ fontSize: 22, fontWeight: 200, letterSpacing: "-0.04em" }}>Helmperf</div>
             <div style={{ marginTop: 4, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.24em", color: "rgba(255,255,255,0.28)" }}>
               Settings section
             </div>
@@ -1825,12 +1825,12 @@ function TwoFactorCard() {
 
   function handleDownload() {
     const blob = new Blob(
-      [`ProfitDash — Recovery Codes\nGenerated: ${new Date().toLocaleDateString()}\n\n${recoveryCodes.join("\n")}\n\nEach code can only be used once. Store them safely.`],
+      [`Helmperf — Recovery Codes\nGenerated: ${new Date().toLocaleDateString()}\n\n${recoveryCodes.join("\n")}\n\nEach code can only be used once. Store them safely.`],
       { type: "text/plain" }
     );
     const url = URL.createObjectURL(blob);
     const a   = document.createElement("a");
-    a.href = url; a.download = "profitdash-recovery-codes.txt";
+    a.href = url; a.download = "helmperf-recovery-codes.txt";
     a.click(); URL.revokeObjectURL(url);
   }
 

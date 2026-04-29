@@ -81,11 +81,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setMe(prev => ({ ...prev, name, initials }));
     }
 
-    window.addEventListener("profitdash:profile-updated", handleProfileUpdated);
+    window.addEventListener("helmperf:profile-updated", handleProfileUpdated);
 
     return () => {
       clearInterval(syncInterval);
-      window.removeEventListener("profitdash:profile-updated", handleProfileUpdated);
+      window.removeEventListener("helmperf:profile-updated", handleProfileUpdated);
     };
   }, []);
 
@@ -119,7 +119,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             letterSpacing: "-0.02em",
             cursor: "pointer",
           }}>
-            ProfitDash
+            Helmperf
           </div>
         </Link>
 
@@ -200,7 +200,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Help button — hidden on mobile */}
           <a
-            href="mailto:hello@profitdash.io?subject=Support request"
+            href="mailto:hello@helmperf.com?subject=Support request"
             title="Get help"
             style={{
               width: 32, height: 32, borderRadius: 10,

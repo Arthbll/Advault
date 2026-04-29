@@ -102,7 +102,7 @@ export default function InvitePage() {
 
         {/* Logo */}
         <div style={{ fontSize: 18, fontWeight: 400, color: "rgba(255,255,255,0.30)", letterSpacing: "-0.02em", marginBottom: 32 }}>
-          ProfitDash
+          Helmperf
         </div>
 
         {state === "loading" && (

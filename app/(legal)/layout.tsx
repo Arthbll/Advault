@@ -50,11 +50,11 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
         color: "rgba(255,255,255,0.28)",
       }}>
         <div style={{ maxWidth: 1200, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span>© {new Date().getFullYear()} ProfitDash. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Helmperf. All rights reserved.</span>
           <div style={{ display: "flex", gap: 24 }}>
             <Link href="/privacy" style={{ color: "rgba(255,255,255,0.28)", textDecoration: "none" }}>Privacy Policy</Link>
             <Link href="/terms" style={{ color: "rgba(255,255,255,0.28)", textDecoration: "none" }}>Terms of Service</Link>
-            <a href="mailto:hello@profitdash.io" style={{ color: "rgba(255,255,255,0.28)", textDecoration: "none" }}>Contact</a>
+            <a href="mailto:hello@helmperf.com" style={{ color: "rgba(255,255,255,0.28)", textDecoration: "none" }}>Contact</a>
           </div>
         </div>
       </footer>

@@ -171,7 +171,7 @@ function LoginPageInner() {
           <LogoIcon size={38} />
           <div>
             <p style={{ fontSize: 18, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.92)", margin: 0, lineHeight: 1 }}>
-              ProfitDash
+              Helmperf
             </p>
             <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.20em", color: "rgba(255,255,255,0.22)", margin: "4px 0 0" }}>
               Campaign decision engine
@@ -181,7 +181,7 @@ function LoginPageInner() {
 
         {/* Headline */}
         <p style={{ fontSize: 22, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.90)", margin: "0 0 24px", lineHeight: 1.2 }}>
-          Sign in to ProfitDash
+          Sign in to Helmperf
         </p>
 
         <AnimatePresence mode="wait">

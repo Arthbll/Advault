@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "Terms of Service — ProfitDash",
-  description: "Terms and conditions for using ProfitDash.",
+  title: "Terms of Service — Helmperf",
+  description: "Terms and conditions for using Helmperf.",
 };
 
 const SECTION_STYLE = {
@@ -65,10 +65,10 @@ export default function TermsPage() {
       {/* Intro */}
       <div style={SECTION_STYLE}>
         <p style={P_STYLE}>
-          These Terms of Service ("Terms") govern your access to and use of ProfitDash ("the Service"), operated by ProfitDash ("we", "us", "our"). By creating an account or using the Service, you agree to be bound by these Terms.
+          These Terms of Service ("Terms") govern your access to and use of Helmperf ("the Service"), operated by Helmperf ("we", "us", "our"). By creating an account or using the Service, you agree to be bound by these Terms.
         </p>
         <p style={P_STYLE}>
-          If you do not agree to these Terms, do not use ProfitDash. For questions, contact us at <a href="mailto:hello@profitdash.io" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@profitdash.io</a>.
+          If you do not agree to these Terms, do not use Helmperf. For questions, contact us at <a href="mailto:hello@helmperf.com" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>hello@helmperf.com</a>.
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export default function TermsPage() {
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>1. The Service</h2>
         <p style={P_STYLE}>
-          ProfitDash is a software-as-a-service (SaaS) platform that helps performance media buyers monitor ad campaigns, track revenue signals, and automate decisions (kill, watch, scale) across multiple ad networks.
+          Helmperf is a software-as-a-service (SaaS) platform that helps performance media buyers monitor ad campaigns, track revenue signals, and automate decisions (kill, watch, scale) across multiple ad networks.
         </p>
         <p style={P_STYLE}>
           The Service connects to third-party ad networks using API credentials you provide. You are solely responsible for ensuring you have the right to use those credentials and that doing so complies with the terms of service of each respective ad network.
@@ -86,7 +86,7 @@ export default function TermsPage() {
       {/* 2. Account */}
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>2. Your account</h2>
-        <p style={P_STYLE}>To use ProfitDash, you must create an account with a valid email address. You are responsible for:</p>
+        <p style={P_STYLE}>To use Helmperf, you must create an account with a valid email address. You are responsible for:</p>
         <ul style={UL_STYLE}>
           <li style={LI_STYLE}>Keeping your login credentials confidential</li>
           <li style={LI_STYLE}>All activity that occurs under your account</li>
@@ -100,7 +100,7 @@ export default function TermsPage() {
         <h2 style={H2_STYLE}>3. Acceptable use</h2>
         <p style={P_STYLE}>You agree not to:</p>
         <ul style={UL_STYLE}>
-          <li style={LI_STYLE}>Use ProfitDash to violate any applicable law or regulation</li>
+          <li style={LI_STYLE}>Use Helmperf to violate any applicable law or regulation</li>
           <li style={LI_STYLE}>Attempt to reverse-engineer, decompile, or extract source code from the Service</li>
           <li style={LI_STYLE}>Use the Service to automate activity that violates the terms of your ad networks</li>
           <li style={LI_STYLE}>Resell, sublicense, or white-label the Service without written permission</li>
@@ -113,7 +113,7 @@ export default function TermsPage() {
       {/* 4. Plans and billing */}
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>4. Plans and billing</h2>
-        <p style={P_STYLE}>ProfitDash offers several subscription plans:</p>
+        <p style={P_STYLE}>Helmperf offers several subscription plans:</p>
         <ul style={UL_STYLE}>
           <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Observer</strong> — free, no credit card required</li>
           <li style={LI_STYLE}><strong style={{ color: "rgba(255,255,255,0.70)" }}>Operator</strong> — €99/month or €79/month billed annually</li>
@@ -133,7 +133,7 @@ export default function TermsPage() {
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>5. Your data</h2>
         <p style={P_STYLE}>
-          You retain full ownership of your campaign data, revenue signals, and any content you bring to ProfitDash. We do not claim ownership over your data.
+          You retain full ownership of your campaign data, revenue signals, and any content you bring to Helmperf. We do not claim ownership over your data.
         </p>
         <p style={P_STYLE}>
           By using the Service, you grant us a limited license to process and store your data solely for the purpose of providing the Service to you. See our <a href="/privacy" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>Privacy Policy</a> for details on how we handle your data.
@@ -144,10 +144,10 @@ export default function TermsPage() {
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>6. Automation and engine decisions</h2>
         <p style={P_STYLE}>
-          ProfitDash can operate in two modes: <strong style={{ color: "rgba(255,255,255,0.70)" }}>Recommendation mode</strong> (suggests actions for your review) and <strong style={{ color: "rgba(255,255,255,0.70)" }}>Automatic mode</strong> (executes actions directly via ad network APIs).
+          Helmperf can operate in two modes: <strong style={{ color: "rgba(255,255,255,0.70)" }}>Recommendation mode</strong> (suggests actions for your review) and <strong style={{ color: "rgba(255,255,255,0.70)" }}>Automatic mode</strong> (executes actions directly via ad network APIs).
         </p>
         <p style={P_STYLE}>
-          You are solely responsible for configuring automation rules and for the consequences of actions taken by the engine on your behalf. ProfitDash is a tool — final responsibility for campaign management decisions rests with you.
+          You are solely responsible for configuring automation rules and for the consequences of actions taken by the engine on your behalf. Helmperf is a tool — final responsibility for campaign management decisions rests with you.
         </p>
         <p style={P_STYLE}>
           We are not liable for financial losses, missed opportunities, or errors resulting from engine decisions, including but not limited to incorrectly paused or scaled campaigns.
@@ -169,10 +169,10 @@ export default function TermsPage() {
       <div style={SECTION_STYLE}>
         <h2 style={H2_STYLE}>8. Limitation of liability</h2>
         <p style={P_STYLE}>
-          To the maximum extent permitted by law, ProfitDash shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of revenue, lost profits, or loss of data.
+          To the maximum extent permitted by law, Helmperf shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of revenue, lost profits, or loss of data.
         </p>
         <p style={P_STYLE}>
-          Our total liability to you for any claim arising out of or relating to the Service shall not exceed the amount you paid to ProfitDash in the 3 months preceding the claim.
+          Our total liability to you for any claim arising out of or relating to the Service shall not exceed the amount you paid to Helmperf in the 3 months preceding the claim.
         </p>
       </div>
 
@@ -205,10 +205,10 @@ export default function TermsPage() {
           background: "rgba(255,255,255,0.025)",
           fontSize: 14, color: "rgba(255,255,255,0.54)",
         }}>
-          <div style={{ marginBottom: 4 }}><strong style={{ color: "rgba(255,255,255,0.72)" }}>ProfitDash</strong></div>
+          <div style={{ marginBottom: 4 }}><strong style={{ color: "rgba(255,255,255,0.72)" }}>Helmperf</strong></div>
           <div>
-            <a href="mailto:hello@profitdash.io" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>
-              hello@profitdash.io
+            <a href="mailto:hello@helmperf.com" style={{ color: "rgba(167,139,250,0.80)", textDecoration: "none" }}>
+              hello@helmperf.com
             </a>
           </div>
         </div>

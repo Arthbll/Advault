@@ -75,7 +75,7 @@ export function buildDailyBriefingHtml(data: BriefingData): string {
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light">
-<title>ProfitDash — Briefing du matin</title>
+<title>Helmperf — Briefing du matin</title>
 </head>
 <body style="margin:0;padding:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,sans-serif;color:#0a0a0c;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f5f5f7;padding:32px 16px;">
@@ -87,7 +87,7 @@ export function buildDailyBriefingHtml(data: BriefingData): string {
 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
 <tr>
 <td style="width:28px;height:28px;border-radius:8px;background:#0d0d10;color:#ffffff;font-weight:800;font-size:14px;text-align:center;vertical-align:middle;line-height:28px;">P</td>
-<td style="padding-left:10px;font-weight:600;color:#0a0a0c;font-size:15px;">ProfitDash</td>
+<td style="padding-left:10px;font-weight:600;color:#0a0a0c;font-size:15px;">Helmperf</td>
 </tr>
 </table>
 </td></tr>
@@ -148,7 +148,7 @@ ${renderPerfGrid(data.perf)}
 
 <!-- Footer -->
 <tr><td style="border-top:1px solid rgba(0,0,0,0.08);padding-top:20px;font-size:11px;color:rgba(0,0,0,0.42);text-align:center;line-height:1.7;">
-ProfitDash · Briefing envoyé automatiquement chaque matin.<br>
+Helmperf · Briefing envoyé automatiquement chaque matin.<br>
 <a href="${escape(data.dashboardUrl)}/settings" style="color:rgba(0,0,0,0.60);text-decoration:none;">Gérer les préférences email</a> · <a href="${escape(data.dashboardUrl)}/settings" style="color:rgba(0,0,0,0.60);text-decoration:none;">Se désabonner</a><br>
 Envoyé à 9:00 · ${escape(data.timezone)} · ${escape(data.dateStr)}
 </td></tr>
@@ -278,7 +278,7 @@ function escape(s: string): string {
 /**
  * Données bidon pour tester l'envoi.
  * Toutes les campagnes sont en verticale Dating — cohérent avec le
- * positionnement ProfitDash.
+ * positionnement Helmperf.
  */
 export function getSampleBriefingData(firstName = "Arthur"): BriefingData {
   return {
@@ -347,7 +347,7 @@ export function getSampleBriefingData(firstName = "Arthur"): BriefingData {
       roiPct: 46,
       roiDeltaPts: 6,
     },
-    dashboardUrl: "https://profitdash.app/dashboard",
+    dashboardUrl: "https://helmperf.app/dashboard",
   };
 }
 
@@ -371,7 +371,7 @@ export async function sendTestDailyBriefing(
     const result = await resend.emails.send({
       from: getDefaultFromAddress(),
       to: toEmail,
-      subject: `[TEST] ProfitDash — Briefing du matin · ${data.dateStr}`,
+      subject: `[TEST] Helmperf — Briefing du matin · ${data.dateStr}`,
       html,
     });
 
@@ -402,7 +402,7 @@ export async function sendDailyBriefingSolo(
     firstName,
     timezone,
     dashboardUrl:
-      process.env.NEXT_PUBLIC_SITE_URL ?? "https://profitdash.app",
+      process.env.NEXT_PUBLIC_SITE_URL ?? "https://helmperf.app",
   });
   const html = buildDailyBriefingHtml(data);
 
@@ -411,7 +411,7 @@ export async function sendDailyBriefingSolo(
     const result = await resend.emails.send({
       from: getDefaultFromAddress(),
       to: toEmail,
-      subject: `ProfitDash — Briefing du matin · ${data.dateStr}`,
+      subject: `Helmperf — Briefing du matin · ${data.dateStr}`,
       html,
     });
 

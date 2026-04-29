@@ -432,7 +432,7 @@ export default function DecisionRulesPage() {
                 {
                   icon: <div style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(139,92,246,0.30)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: "#c4b5fd" }}>V</div>,
                   title: "Voluum",
-                  desc: "Already using Voluum? Connect your account and ProfitDash pulls your conversion data directly.",
+                  desc: "Already using Voluum? Connect your account and Helmperf pulls your conversion data directly.",
                   href: "/dashboard/settings?tab=connections",
                   cta: "Connect Voluum",
                   color: "rgba(139,92,246,0.80)",
@@ -499,7 +499,7 @@ export default function DecisionRulesPage() {
                   {killEnabled ? "Profit engine active" : "Engine off"}
                 </div>
                 <div style={{ fontSize: 12, color: C(0.38), lineHeight: 1.55, maxWidth: 480 }}>
-                  {killEnabled ? "ProfitDash is monitoring your campaigns with real-time ROI data." : "Enable the engine so ProfitDash starts monitoring and acting."}
+                  {killEnabled ? "Helmperf is monitoring your campaigns with real-time ROI data." : "Enable the engine so Helmperf starts monitoring and acting."}
                 </div>
               </div>
               <button onClick={() => setKillEnabled(v => !v)} style={{ height: 44, padding: "0 20px", borderRadius: 14, border: killEnabled ? "1px solid rgba(74,222,128,0.30)" : `1px solid ${LINE}`, background: killEnabled ? "rgba(74,222,128,0.12)" : "rgba(255,255,255,0.06)", color: killEnabled ? "#86efac" : C(0.65), fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "all 0.22s", display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" as const, flexShrink: 0 }}>

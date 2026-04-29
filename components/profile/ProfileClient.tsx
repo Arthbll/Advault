@@ -173,7 +173,7 @@ export default function ProfileClient({
         setFeedback({ type: "success", msg: "Profile updated successfully." });
         // Pass the new name directly in the event so the top nav updates
         // without waiting for a server re-fetch (which can read a stale JWT)
-        window.dispatchEvent(new CustomEvent("profitdash:profile-updated", {
+        window.dispatchEvent(new CustomEvent("helmperf:profile-updated", {
           detail: { displayName: displayName.trim() },
         }));
       }
@@ -285,7 +285,7 @@ export default function ProfileClient({
 
           {/* Quick links */}
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <SettingRow label="Workspace" value="ProfitDash" action="Open settings" onAction={() => router.push("/dashboard/settings")} />
+            <SettingRow label="Workspace" value="Helmperf" action="Open settings" onAction={() => router.push("/dashboard/settings")} />
             <SettingRow label="Authentication" value="Supabase Auth · Protected" action="Security" onAction={() => switchTab("security")} />
             <form action={logout}>
               <button

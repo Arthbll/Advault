@@ -26,7 +26,7 @@ export function sendNotification(title: string, body: string, type: keyof NotifP
   try {
     const prefs: NotifPrefs = loadPrefs();
     if (!prefs[type]) return;
-    new Notification(title, { body, icon: "/favicon.ico", tag: `profitdash-${type}` });
+    new Notification(title, { body, icon: "/favicon.ico", tag: `helmperf-${type}` });
   } catch {}
 }
 

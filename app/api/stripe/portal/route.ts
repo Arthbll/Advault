@@ -44,7 +44,7 @@ export async function POST() {
     if (!configurationId) {
       const config = await stripe.billingPortal.configurations.create({
         business_profile: {
-          headline: "Manage your ProfitDash subscription",
+          headline: "Manage your Helmperf subscription",
         },
         features: {
           subscription_cancel: { enabled: true },

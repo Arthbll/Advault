@@ -7,7 +7,7 @@ export async function enrollMFA() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
-    issuer: "ProfitDash",
+    issuer: "Helmperf",
   });
   if (error) return { error: error.message };
   return {

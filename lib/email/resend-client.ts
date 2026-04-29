@@ -31,7 +31,7 @@ export function getResendClient(): Resend {
  * Adresse d'envoi par défaut — lue depuis EMAIL_FROM.
  *
  * En dev : onboarding@resend.dev (fournie par Resend, aucune vérif domaine).
- * En prod : à remplacer par une adresse sur un domaine vérifié (ex. no-reply@profitdash.app).
+ * En prod : à remplacer par une adresse sur un domaine vérifié (ex. no-reply@helmperf.app).
  */
 export function getDefaultFromAddress(): string {
   const from = process.env.EMAIL_FROM;

@@ -143,7 +143,7 @@ export default function ForgotPasswordPage() {
             /* ── Form state ── */
             <motion.div key="form" initial={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <p style={{ fontSize: 22, fontWeight: 200, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.90)", margin: "0 0 6px" }}>
-                ProfitDash
+                Helmperf
               </p>
               <p style={{ fontSize: 13, color: "rgba(255,255,255,0.30)", margin: "0 0 24px" }}>
                 We will send a secure reset link to your email.

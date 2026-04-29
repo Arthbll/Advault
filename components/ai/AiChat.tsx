@@ -119,7 +119,7 @@ export default function AiChat() {
                 <Sparkles size={13} style={{ color: "#fbbf24" }} />
               </div>
               <div>
-                <p className="text-xs font-black" style={{ color: "#ffffff" }}>ProfitDash AI</p>
+                <p className="text-xs font-black" style={{ color: "#ffffff" }}>Helmperf AI</p>
                 <p className="text-xs" style={{ color: "#3f3f46", fontSize: 10 }}>Analyse your campaigns in real time</p>
               </div>
             </div>

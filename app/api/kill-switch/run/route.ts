@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
 /**
  * POST /api/kill-switch/run
  *
- * Déclenchement manuel depuis l'UI ProfitDash.
+ * Déclenchement manuel depuis l'UI Helmperf.
  * Authentification par session Supabase (cookie).
  * Lance le Kill-Switch uniquement pour l'utilisateur authentifié.
  */

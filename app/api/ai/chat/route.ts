@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   const systemPrompt = [
     "You are an expert in ad network campaign optimisation.",
-    "The user manages campaigns on ExoClick, TrafficStars and TrafficJunky via ProfitDash.",
+    "The user manages campaigns on ExoClick, TrafficStars and TrafficJunky via Helmperf.",
     "",
     "CURRENT DATA:",
     `- Total spend   : $${totalSpend.toFixed(2)}`,

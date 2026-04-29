@@ -241,7 +241,7 @@ export default function AuthBrandPanel() {
           pointerEvents: "none",
         }}
       >
-        ProfitDash
+        Helmperf
       </motion.p>
     </div>
   );

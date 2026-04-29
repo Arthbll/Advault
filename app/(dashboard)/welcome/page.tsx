@@ -177,7 +177,7 @@ function Shell({ step, children }: { step: number; children: React.ReactNode }) 
         background: "rgba(7,8,13,0.90)", backdropFilter: "blur(12px)",
         position: "sticky", top: 0, zIndex: 10,
       }}>
-        <span style={{ fontWeight: 700, fontSize: 15, color: TEXT }}>ProfitDash</span>
+        <span style={{ fontWeight: 700, fontSize: 15, color: TEXT }}>Helmperf</span>
 
         {/* Progress dots */}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -256,7 +256,7 @@ function Step1({ onNext }: { onNext: () => void }) {
             Connect your data.<br />Protect your budget.
           </h2>
           <p style={{ margin: 0, color: MUTED, fontSize: 14, lineHeight: 1.7, maxWidth: "34ch" }}>
-            4 steps · takes about 3 minutes. ProfitDash needs your ad data to make smart decisions.
+            4 steps · takes about 3 minutes. Helmperf needs your ad data to make smart decisions.
           </p>
           <Cta onClick={onNext}>
             Start setup <ArrowRight size={14} />
@@ -535,7 +535,7 @@ function Step3({ onNext }: { onNext: () => void }) {
             Revenue signal
           </div>
           <p style={{ margin: "0 0 16px", color: MUTED, fontSize: 13, lineHeight: 1.7 }}>
-            Paste this URL into your CPA network or tracker. Without it, ProfitDash can&apos;t see revenue — and profit-based decisions stay off.
+            Paste this URL into your CPA network or tracker. Without it, Helmperf can&apos;t see revenue — and profit-based decisions stay off.
           </p>
 
           {/* URL box */}

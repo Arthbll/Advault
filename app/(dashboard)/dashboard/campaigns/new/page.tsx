@@ -325,7 +325,7 @@ const slideVariants = {
 
 // ─── Draft persistence ────────────────────────────────────────────────────────
 
-const DRAFT_KEY = "profitdash_campaign_draft";
+const DRAFT_KEY = "helmperf_campaign_draft";
 
 interface _DraftMeta {
   name:    string;
@@ -966,7 +966,7 @@ export default function NewCampaignPage() {
             Campaigns
           </button>
           <div style={{ fontSize: 22, letterSpacing: "-0.04em", fontWeight: 300, color: "rgba(255,255,255,0.9)" }}>
-            ProfitDash
+            Helmperf
           </div>
           <div style={{ marginTop: 3, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.22em", color: "rgba(255,255,255,0.28)" }}>
             Launch wizard
@@ -3461,7 +3461,7 @@ function AdPreviewScreen({ form, onBack, onLaunch, submitting, error, onUpdateMe
                       }}
                     >
                       <Library size={32} strokeWidth={1.4} color="#4a8fb4" />
-                      <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "0.01em" }}>ProfitDash</span>
+                      <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "0.01em" }}>Helmperf</span>
                       <span style={{ fontSize: 11, color: "rgba(74,143,180,0.5)" }}>Mes assets</span>
                     </motion.button>
                   </div>

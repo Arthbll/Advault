@@ -4,7 +4,7 @@
  * Reçoit les conversions de n'importe quel réseau CPA (CrakRevenue, MaxBounty…).
  *
  * Paramètres URL :
- *   uid     — userId ProfitDash (UUID Supabase)
+ *   uid     — userId Helmperf (UUID Supabase)
  *   token   — HMAC token de l'utilisateur (généré dans Settings > Tracking)
  *   cid     — externalId de la campagne (optionnel, macro {campaign_id})
  *   clickid — clickId du réseau CPA — OBLIGATOIRE pour la déduplication forte

@@ -1,7 +1,7 @@
 /**
  * lib/plans.ts
  *
- * Source de vérité unique pour les plans ProfitDash.
+ * Source de vérité unique pour les plans Helmperf.
  * Importé côté serveur ET côté client — ne jamais y mettre de secrets.
  *
  * Plans :

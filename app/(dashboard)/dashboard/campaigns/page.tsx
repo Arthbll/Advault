@@ -12,8 +12,8 @@ import ResumeCampaignModal, { type DraftInfo } from "@/components/campaigns/Resu
 import { usePlan } from "@/hooks/usePlan";
 import { Lock } from "lucide-react";
 
-const DRAFT_KEY          = "profitdash_campaign_draft";
-const ARCHIVED_DRAFTS_KEY = "profitdash_archived_drafts";
+const DRAFT_KEY          = "helmperf_campaign_draft";
+const ARCHIVED_DRAFTS_KEY = "helmperf_archived_drafts";
 const STEP_LABELS        = ["Identity","Geo","Targeting","Schedule","Budget","Publishers","Decision Rules","Creative"];
 
 interface ArchivedDraft {
@@ -672,7 +672,7 @@ function CampaignsPageInner() {
                       <h2 style={{ fontSize: 30, fontWeight: 300, letterSpacing: "-0.04em", lineHeight: 1.05, margin: "0 0 12px", maxWidth: 400 }}>
                         Launch in minutes.{" "}
                         <span style={{ color: "rgba(255,255,255,0.72)" }}>
-                          ProfitDash watches the rest.
+                          Helmperf watches the rest.
                         </span>
                       </h2>
                       <p style={{ fontSize: 13, lineHeight: 1.7, color: C_WHITE(0.40), margin: 0, maxWidth: 400 }}>

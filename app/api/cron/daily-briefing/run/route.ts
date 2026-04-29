@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
       const result = await resend.emails.send({
         from: getDefaultFromAddress(),
         to: adminEmail,
-        subject: `[DÉMO] ProfitDash — Briefing du matin · ${data.dateStr}`,
+        subject: `[DÉMO] Helmperf — Briefing du matin · ${data.dateStr}`,
         html,
       });
 
