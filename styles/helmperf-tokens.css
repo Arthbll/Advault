@@ -1,0 +1,319 @@
+/* ═══════════════════════════════════════════════════════════════
+   HELMPERF · Design tokens
+   Drop this file in /styles/helmperf-tokens.css
+   Import in your global CSS or _app.tsx
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Fonts (Google Fonts) ─── */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Manrope:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Newsreader:ital,wght@0,300..600;1,300..600&family=Instrument+Serif:ital@0;1&display=swap');
+
+:root {
+  /* ═══ COLORS · Dark Forest Sage palette ═══ */
+
+  /* Backgrounds */
+  --hp-bg: #0F1311;
+  --hp-bg-2: #161A18;
+  --hp-bg-3: #1C2120;
+  --hp-bg-elev: #232827;
+  --hp-bg-glass: rgba(15, 19, 17, 0.7);
+
+  /* Text (bone tones) */
+  --hp-bone: #E8E5DC;
+  --hp-bone-soft: #B5B2A7;
+  --hp-bone-mute: #797772;
+  --hp-bone-faint: #4D4C48;
+
+  /* Dividers */
+  --hp-divider: rgba(232, 229, 220, 0.08);
+  --hp-divider-strong: rgba(232, 229, 220, 0.14);
+
+  /* Brand sage greens */
+  --hp-sage: #6B8F70;
+  --hp-sage-bright: #8FA88F;
+  --hp-sage-pale: #C6D2BE;
+  --hp-sage-deep: #4A6B4F;
+  --hp-sage-bg: rgba(143, 168, 143, 0.08);
+  --hp-sage-glow: rgba(143, 168, 143, 0.3);
+
+  /* Section accent colors (use these to color-code sections) */
+  --hp-c-transactions: #88B08B;
+  --hp-c-transactions-bg: rgba(136, 176, 139, 0.12);
+  --hp-c-analytics: #B89DD9;
+  --hp-c-analytics-bg: rgba(184, 157, 217, 0.12);
+  --hp-c-vault: #E0B97A;
+  --hp-c-vault-bg: rgba(224, 185, 122, 0.12);
+  --hp-c-rules: #D9879D;
+  --hp-c-rules-bg: rgba(217, 135, 157, 0.12);
+
+  /* Engine action colors */
+  --hp-kill: #C66B57;
+  --hp-kill-light: #D88774;
+  --hp-kill-bg: rgba(198, 107, 87, 0.12);
+  --hp-scale: #88B08B;
+  --hp-scale-bg: rgba(136, 176, 139, 0.12);
+  --hp-watch: #D9AB6F;
+  --hp-watch-bg: rgba(217, 171, 111, 0.12);
+  --hp-protect: #7A95A0;
+  --hp-protect-bg: rgba(122, 149, 160, 0.12);
+
+  /* ═══ TYPOGRAPHY ═══ */
+  --hp-font-display: 'Fraunces', serif;          /* Big titles, h1, h2 */
+  --hp-font-italic: 'Newsreader', serif;         /* Editorial italic accents */
+  --hp-font-body: 'Manrope', sans-serif;         /* Body text, UI */
+  --hp-font-mono: 'Geist Mono', monospace;       /* Tags, metadata, numbers */
+  --hp-font-marquee: 'Instrument Serif', serif;  /* Decorative oversized numbers */
+
+  /* ═══ TYPE SCALE ═══ */
+  --hp-text-xs: 10px;
+  --hp-text-sm: 11px;
+  --hp-text-base: 13px;
+  --hp-text-md: 14px;
+  --hp-text-lg: 16px;
+  --hp-text-xl: 18px;
+  --hp-text-2xl: 22px;
+  --hp-text-3xl: 28px;
+  --hp-text-4xl: 38px;
+  --hp-text-5xl: 56px;
+  --hp-text-display: clamp(40px, 5.5vw, 72px);
+
+  /* ═══ SPACING ═══ */
+  --hp-space-1: 4px;
+  --hp-space-2: 8px;
+  --hp-space-3: 12px;
+  --hp-space-4: 16px;
+  --hp-space-5: 20px;
+  --hp-space-6: 24px;
+  --hp-space-8: 32px;
+  --hp-space-10: 40px;
+  --hp-space-12: 48px;
+  --hp-space-16: 64px;
+
+  /* ═══ RADII ═══ */
+  --hp-radius-sm: 6px;
+  --hp-radius-md: 8px;
+  --hp-radius-lg: 12px;
+  --hp-radius-xl: 16px;
+  --hp-radius-2xl: 18px;
+  --hp-radius-pill: 100px;
+
+  /* ═══ SHADOWS ═══ */
+  --hp-shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.4);
+  --hp-shadow-elev: 0 16px 48px rgba(0, 0, 0, 0.6);
+  --hp-shadow-glow: 0 0 100px -20px var(--hp-sage-glow);
+
+  /* ═══ TRANSITIONS ═══ */
+  --hp-transition-fast: 0.15s ease;
+  --hp-transition-base: 0.2s ease;
+  --hp-transition-slow: 0.3s ease;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ATMOSPHERIC BODY (apply to <body> for the signature ambient look)
+   ═══════════════════════════════════════════════════════════════ */
+body.hp-app {
+  background: var(--hp-bg);
+  color: var(--hp-bone);
+  font-family: var(--hp-font-body);
+  line-height: 1.5;
+  position: relative;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.hp-app::before {
+  content: '';
+  position: fixed;
+  top: -300px;
+  right: -200px;
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, rgba(143, 168, 143, 0.04), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+body.hp-app::after {
+  content: '';
+  position: fixed;
+  bottom: -400px;
+  left: -300px;
+  width: 1000px;
+  height: 1000px;
+  background: radial-gradient(circle, rgba(74, 107, 79, 0.05), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   UTILITY CLASSES
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Brand mark (use for "⊹ Helmperf" everywhere) */
+.hp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--hp-font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: var(--hp-text-2xl);
+  letter-spacing: -0.01em;
+  color: var(--hp-sage-pale);
+}
+
+.hp-brand .glyph {
+  font-style: normal;
+  font-weight: 300;
+  font-size: var(--hp-text-xl);
+  color: var(--hp-sage-bright);
+  opacity: 0.85;
+}
+
+/* Page H1 (editorial display) */
+.hp-h1 {
+  font-family: var(--hp-font-display);
+  font-weight: 300;
+  font-size: var(--hp-text-display);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: var(--hp-bone);
+}
+
+.hp-h1 em {
+  font-family: var(--hp-font-italic);
+  font-style: italic;
+  color: var(--hp-sage-pale);
+}
+
+/* Section tag (the "— Section name" mono caption with line) */
+.hp-tag {
+  font-family: var(--hp-font-mono);
+  font-size: var(--hp-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--hp-sage-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hp-tag::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* Mono caption (small metadata text) */
+.hp-mono {
+  font-family: var(--hp-font-mono);
+  font-size: var(--hp-text-sm);
+  color: var(--hp-bone-mute);
+}
+
+/* Italic accent (Newsreader for editorial flourishes) */
+.hp-italic {
+  font-family: var(--hp-font-italic);
+  font-style: italic;
+}
+
+/* Buttons */
+.hp-btn {
+  padding: 10px 18px;
+  border-radius: var(--hp-radius-md);
+  font-family: var(--hp-font-body);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--hp-transition-base);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+}
+
+.hp-btn-primary {
+  background: var(--hp-sage);
+  border-color: var(--hp-sage);
+  color: var(--hp-bg);
+  font-weight: 600;
+}
+
+.hp-btn-primary:hover {
+  background: var(--hp-sage-bright);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 24px var(--hp-sage-glow);
+}
+
+.hp-btn-ghost {
+  background: transparent;
+  border-color: var(--hp-divider-strong);
+  color: var(--hp-bone-soft);
+}
+
+.hp-btn-ghost:hover {
+  border-color: var(--hp-sage-bright);
+  color: var(--hp-sage-pale);
+  background: var(--hp-bg-2);
+}
+
+/* Status pills */
+.hp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: var(--hp-radius-pill);
+  font-family: var(--hp-font-mono);
+  font-size: var(--hp-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.hp-status-live {
+  background: var(--hp-sage-bg);
+  border: 1px solid rgba(143, 168, 143, 0.2);
+  color: var(--hp-sage-bright);
+}
+
+.hp-status-live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--hp-sage-bright);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--hp-sage-glow);
+  animation: hp-pulse 2s infinite;
+}
+
+.hp-status-neutral {
+  background: var(--hp-bg-elev);
+  border: 1px solid var(--hp-divider);
+  color: var(--hp-bone-soft);
+}
+
+.hp-status-warn {
+  background: var(--hp-watch-bg);
+  border: 1px solid rgba(217, 171, 111, 0.25);
+  color: var(--hp-watch);
+}
+
+@keyframes hp-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COPY HELPERS · ENGLISH STANDARD STRINGS
+   Use these throughout the app — they're already validated copy
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Engine action labels (replaces "Exclude from engine" with proper labels) */
+/* Use in code:
+   - "Run manually (no engine)" instead of "Exclude from engine"
+   - "Resume" instead of "Reprendre"
+   - "last sync 0m ago" instead of "Sync il y a 0m"
+   - "Clicks" instead of "CLICS"
+   - "Admin · Pro" instead of "Admin · Dominion"
+*/

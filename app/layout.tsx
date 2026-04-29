@@ -13,26 +13,26 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "ProfitDash — Campaign Decision Engine",
-  description: "ProfitDash detects leaking campaigns, reads real profit, and helps you kill, watch, or scale before more budget disappears.",
+  title: "Helmperf — You sleep. The engine doesn't.",
+  description: "Helmperf detects leaking campaigns, reads real profit, and helps you kill, watch, or scale before more budget disappears.",
   openGraph: {
-    title: "ProfitDash — Campaign Decision Engine",
-    description: "Stop losing budget to campaigns that look fine but aren't. ProfitDash reads the signal across all your networks and acts before it compounds.",
-    url: "https://profitdash.io",
-    siteName: "ProfitDash",
+    title: "Helmperf — You sleep. The engine doesn't.",
+    description: "Stop losing budget to campaigns that look fine but aren't. Helmperf reads the signal across all your networks and acts before it compounds.",
+    url: "https://helmperf.com",
+    siteName: "Helmperf",
     type: "website",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "ProfitDash — Campaign Decision Engine",
+        alt: "Helmperf — You sleep. The engine doesn't.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "ProfitDash — Campaign Decision Engine",
+    title: "Helmperf — You sleep. The engine doesn't.",
     description: "Stop losing budget to campaigns that look fine but aren't.",
     images: ["/og-image.png"],
   },
