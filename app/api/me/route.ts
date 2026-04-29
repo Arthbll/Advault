@@ -46,12 +46,13 @@ export async function GET() {
   };
   const plan = planLabels[planId] ?? "Free";               // label affiché dans le chip
 
-  // Roles: admin > operator > member  (le rôle "operator" reste distinct du plan Solo)
-  const rawRole = (meta.role as string | undefined) ?? "operator";
+  // Roles: admin > owner > member
+  // Rétro-compat : "operator" est l'ancien nom de "owner" — on l'accepte encore en lecture
+  const rawRole = (meta.role as string | undefined) ?? "owner";
   const role: string =
-    rawRole === "admin"  ? "Admin"    :
-    rawRole === "member" ? "Member"   :
-                           "Operator";
+    rawRole === "admin"                              ? "Admin"  :
+    rawRole === "member"                             ? "Member" :
+                                                       "Owner"; // owner | operator (legacy) | inconnu
 
   return NextResponse.json({ name, initials, plan, planId, role });
 }

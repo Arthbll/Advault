@@ -252,7 +252,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     color: "rgba(255,255,255,0.38)",
                     whiteSpace: "nowrap",
                   }}>
-                    {me.role || "Operator"} · {me.plan || "…"}
+                    {me.role || "Owner"} · {me.plan || "…"}
                   </div>
                 </div>
               )}
