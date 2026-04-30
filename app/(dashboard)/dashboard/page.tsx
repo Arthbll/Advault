@@ -4,7 +4,7 @@ import { redirect }      from "next/navigation";
 
 export const dynamic = "force-dynamic";
 import { Decimal } from "@prisma/client/runtime/library";
-import BentoDashboard from "@/components/dashboard/BentoDashboard";
+import HelmperfPerformance from "@/components/dashboard/HelmperfPerformance";
 import { ChartPoint } from "@/components/dashboard/ProfitChart";
 import { AlertCampaign } from "@/components/dashboard/AlertBanner";
 import { CampaignRow } from "@/components/dashboard/CampaignsPnL";
@@ -215,7 +215,7 @@ export default async function DashboardPage() {
     await getDashboardData(user.id, dateFrom, dateTo);
 
   return (
-    <BentoDashboard
+    <HelmperfPerformance
       totals={totals}
       chartData={chartData}
       networkBreakdown={networkBreakdown}

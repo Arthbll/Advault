@@ -210,14 +210,33 @@ function RegisterInner() {
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 28 }}>
                 <LogoIcon size={38} />
                 <div>
-                  <p style={{ fontSize: 18, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.92)", margin: 0, lineHeight: 1 }}>Helmperf</p>
-                  <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.20em", color: "rgba(255,255,255,0.22)", margin: "4px 0 0" }}>Campaign decision engine</p>
+                  <p style={{
+                    fontFamily: "'Fraunces', serif",
+                    fontStyle: "italic", fontWeight: 500,
+                    fontSize: 20, letterSpacing: "-0.01em",
+                    color: "var(--hp-sage-pale, #C6D2BE)",
+                    margin: 0, lineHeight: 1,
+                  }}>Helmperf</p>
+                  <p style={{
+                    fontFamily: "'Geist Mono', monospace",
+                    fontSize: 10, textTransform: "uppercase", letterSpacing: "0.18em",
+                    color: "var(--hp-bone-mute, #797772)",
+                    margin: "5px 0 0",
+                  }}>Campaign decision engine</p>
                 </div>
               </div>
 
               {/* Headline + plan badge */}
               <div style={{ marginBottom: 22 }}>
-                <p style={{ fontSize: 22, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.90)", margin: "0 0 10px", lineHeight: 1.2 }}>Create your account.</p>
+                <h1 style={{
+                  fontFamily: "'Fraunces', serif",
+                  fontWeight: 300, fontStyle: "italic",
+                  fontSize: 32, letterSpacing: "-0.025em",
+                  color: "var(--hp-bone, #E8E5DC)",
+                  margin: "0 0 10px", lineHeight: 1.1,
+                }}>
+                  Create your <em style={{ fontFamily: "'Newsreader', serif", color: "var(--hp-sage-pale, #C6D2BE)" }}>account.</em>
+                </h1>
                 {planKey !== "free" ? (
                   <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 11, color: "rgba(255,255,255,0.28)" }}>Plan selected:</span>

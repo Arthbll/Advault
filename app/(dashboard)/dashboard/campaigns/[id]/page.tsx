@@ -515,10 +515,16 @@ export default function CampaignDetailPage({
               </span>
             </div>
             <h1 style={{
-              fontSize: 24, fontWeight: 700, letterSpacing: "-0.03em", margin: 0, color: TEXT_HI,
-              maxWidth: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              fontFamily: "'Fraunces', serif",
+              fontWeight: 300, fontStyle: "italic",
+              fontSize: "clamp(36px, 5vw, 56px)",
+              letterSpacing: "-0.035em",
+              lineHeight: 1.05,
+              margin: "8px 0 0 0",
+              color: "var(--hp-bone, #E8E5DC)",
+              maxWidth: 900,
             }}>
-              {campaign.name}
+              <em style={{ fontFamily: "'Newsreader', serif", color: "var(--hp-sage-pale, #C6D2BE)" }}>{campaign.name}</em>
             </h1>
           </div>
 

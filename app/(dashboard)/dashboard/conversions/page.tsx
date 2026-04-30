@@ -186,31 +186,50 @@ function ConversionsPageInner() {
   };
 
   return (
-    <div style={{ padding: "24px 24px 80px", minHeight: "calc(100vh - 56px)", background: "#0d0d10" }}>
+    <div style={{ padding: "24px 24px 80px", minHeight: "calc(100vh - 56px)", background: "var(--hp-bg, #0F1311)" }}>
       <div style={{
         maxWidth: 1540, margin: "0 auto",
-        borderRadius: 30, border: "1px solid rgba(255,255,255,0.06)",
-        background: "linear-gradient(180deg, rgba(11,12,18,0.98), rgba(8,9,14,0.98))",
-        boxShadow: "0 0 0 1px rgba(255,255,255,0.02), 0 35px 120px rgba(0,0,0,0.45)",
+        borderRadius: 18, border: "1px solid var(--hp-divider, rgba(232,229,220,.08))",
+        background: "var(--hp-bg-2, #161A18)",
         overflow: "hidden",
       }}>
 
         {/* ── Header ── */}
         <div style={{
-          padding: "32px 32px 28px", borderBottom: "1px solid rgba(255,255,255,0.06)",
-          background: "radial-gradient(circle at 22% 0%, rgba(99,102,241,0.08), transparent 34%)",
+          padding: "32px 32px 28px", borderBottom: "1px solid var(--hp-divider, rgba(232,229,220,.08))",
+          background: "radial-gradient(circle at 22% 0%, var(--hp-c-transactions-bg, rgba(136,176,139,.12)), transparent 34%)",
           display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 32,
         }}>
           <div>
-            <Link href="/dashboard" style={{ display: "inline-flex", alignItems: "center", gap: 4, textDecoration: "none", color: "rgba(255,255,255,0.38)", fontSize: 12, letterSpacing: "0.04em", marginBottom: 14 }}>
+            <Link href="/dashboard" style={{
+              display: "inline-flex", alignItems: "center", gap: 4,
+              textDecoration: "none",
+              fontFamily: "'Geist Mono', monospace",
+              color: "var(--hp-bone-mute, #797772)",
+              fontSize: 11, letterSpacing: "0.04em", marginBottom: 14,
+            }}>
               <ChevronLeft size={14} style={{ marginTop: 1 }} />
-              Dashboard
+              ‹ Dashboard
             </Link>
-            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.24em", color: "rgba(134,239,172,0.8)", marginBottom: 12 }}>
+            <div style={{
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: 10, textTransform: "uppercase", letterSpacing: "0.18em",
+              color: "var(--hp-c-transactions, #88B08B)",
+              marginBottom: 12,
+              display: "inline-flex", alignItems: "center", gap: 10,
+            }}>
+              <span style={{ width: 18, height: 1, background: "currentColor" }} />
               Revenue signal
             </div>
-            <h1 style={{ fontSize: 44, lineHeight: 0.96, letterSpacing: "-0.05em", fontWeight: 300, maxWidth: 900, margin: 0 }}>
-              Transactions
+            <h1 style={{
+              fontFamily: "'Fraunces', serif",
+              fontWeight: 300, fontStyle: "italic",
+              fontSize: "clamp(40px, 5.5vw, 64px)",
+              lineHeight: 0.95, letterSpacing: "-0.035em",
+              maxWidth: 900, margin: 0,
+              color: "var(--hp-bone, #E8E5DC)",
+            }}>
+              Revenue <em style={{ fontFamily: "'Newsreader', serif", color: "var(--hp-c-transactions, #88B08B)" }}>signals.</em>
             </h1>
           </div>
 

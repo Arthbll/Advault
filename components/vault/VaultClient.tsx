@@ -323,7 +323,7 @@ function MediaCard({
       onMouseLeave={() => setHovered(false)}
       onClick={() => onPreview(asset)}
       style={{
-        background: "#17171e", borderRadius: 16, overflow: "hidden",
+        background: "var(--hp-bg-2, #161A18)", borderRadius: 16, overflow: "hidden",
         border: "1px solid rgba(255,255,255,0.05)",
         borderTop: "1px solid rgba(255,255,255,0.09)",
         boxShadow: hovered
@@ -433,7 +433,7 @@ function MediaLightbox({ asset, onClose }: { asset: MediaAsset; onClose: () => v
         transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
         onClick={e => e.stopPropagation()}
         style={{
-          background: "#17171e", borderRadius: 20,
+          background: "var(--hp-bg-2, #161A18)", borderRadius: 20,
           border: "1px solid rgba(255,255,255,0.08)",
           boxShadow: "0 32px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.07)",
           overflow: "hidden", maxWidth: "80vw", maxHeight: "80vh",
@@ -635,7 +635,7 @@ export default function VaultClient({ campaigns, hasExoClick }: { campaigns: Cam
   // ── Vault empty state ─────────────────────────────────────────────────────
   if (campaigns.length === 0) {
     return (
-      <div style={{ padding: "36px 40px", background: "#0d0d10", minHeight: "100vh" }}>
+      <div style={{ padding: "36px 40px", background: "var(--hp-bg, #0F1311)", minHeight: "100vh" }}>
         <EmptyStateCard
           tone="violet"
           badge="Vault empty"
@@ -681,7 +681,7 @@ export default function VaultClient({ campaigns, hasExoClick }: { campaigns: Cam
   }
 
   return (
-    <div style={{ height: "calc(100vh - 56px)", overflow: "hidden", background: "#0d0d10" }}>
+    <div style={{ height: "calc(100vh - 56px)", overflow: "hidden", background: "var(--hp-bg, #0F1311)" }}>
 
       {/* ── Hidden file input ── */}
       <input
@@ -724,7 +724,7 @@ export default function VaultClient({ campaigns, hasExoClick }: { campaigns: Cam
               initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.2 }}
               onClick={e => e.stopPropagation()}
-              style={{ maxWidth: 640, margin: "80px auto 0", background: "#17171e", borderRadius: 20, border: "1px solid rgba(255,255,255,0.09)", overflow: "hidden", boxShadow: "0 32px 80px rgba(0,0,0,0.7)" }}
+              style={{ maxWidth: 640, margin: "80px auto 0", background: "var(--hp-bg-2, #161A18)", borderRadius: 20, border: "1px solid rgba(255,255,255,0.09)", overflow: "hidden", boxShadow: "0 32px 80px rgba(0,0,0,0.7)" }}
             >
               {/* Search input */}
               <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
@@ -832,7 +832,7 @@ export default function VaultClient({ campaigns, hasExoClick }: { campaigns: Cam
               initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
               transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
               onClick={e => e.stopPropagation()}
-              style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 320, background: "#17171e", borderLeft: "1px solid rgba(255,255,255,0.07)", padding: "28px 24px", display: "flex", flexDirection: "column", gap: 24 }}
+              style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 320, background: "var(--hp-bg-2, #161A18)", borderLeft: "1px solid rgba(255,255,255,0.07)", padding: "28px 24px", display: "flex", flexDirection: "column", gap: 24 }}
             >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <h3 style={{ fontSize: 18, fontWeight: 300, letterSpacing: "-0.03em", margin: 0, color: "rgba(255,255,255,0.9)" }}>Filters</h3>
@@ -893,11 +893,24 @@ export default function VaultClient({ campaigns, hasExoClick }: { campaigns: Cam
             {/* TopNav */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, marginBottom: 32 }}>
               <div>
-                <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.22em", color: "rgba(255,255,255,0.24)", marginBottom: 8 }}>
+                <div style={{
+                  fontFamily: "'Geist Mono', monospace",
+                  fontSize: 10, textTransform: "uppercase", letterSpacing: "0.18em",
+                  color: "var(--hp-bone-mute, #797772)", marginBottom: 12,
+                  display: "inline-flex", alignItems: "center", gap: 10,
+                }}>
+                  <span style={{ width: 18, height: 1, background: "currentColor" }} />
                   Creative operating system
                 </div>
-                <h2 style={{ fontSize: 30, letterSpacing: "-0.04em", fontWeight: 300, margin: 0, color: "rgba(255,255,255,0.92)" }}>
-                  Vault
+                <h2 style={{
+                  fontFamily: "'Fraunces', serif",
+                  fontWeight: 300, fontStyle: "italic",
+                  fontSize: "clamp(32px, 4vw, 48px)", lineHeight: 1,
+                  letterSpacing: "-0.02em",
+                  color: "var(--hp-bone, #E8E5DC)",
+                  margin: 0,
+                }}>
+                  Your creative <em style={{ fontFamily: "'Newsreader', serif", color: "var(--hp-c-vault, #E0B97A)" }}>vault.</em>
                 </h2>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -1278,7 +1291,7 @@ export default function VaultClient({ campaigns, hasExoClick }: { campaigns: Cam
                   <AnimatePresence>
                     {showDrop && (
                       <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }}
-                        style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 100, width: 260, background: "#17171e", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, overflow: "hidden", boxShadow: "0 16px 48px rgba(0,0,0,0.7)" }}
+                        style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 100, width: 260, background: "var(--hp-bg-2, #161A18)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, overflow: "hidden", boxShadow: "0 16px 48px rgba(0,0,0,0.7)" }}
                       >
                         <div style={{ padding: "9px 12px", borderBottom: "1px solid rgba(255,255,255,0.05)", display: "flex", alignItems: "center", gap: 7 }}>
                           <Search size={11} strokeWidth={1.5} style={{ color: "rgba(255,255,255,0.25)", flexShrink: 0 }} />

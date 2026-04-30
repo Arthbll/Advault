@@ -216,21 +216,20 @@ export default function ProfileClient({
   ];
 
   return (
-    <div style={{ padding: "20px 28px 60px" }}>
+    <div style={{ padding: "20px 28px 60px", background: "var(--hp-bg, #0F1311)", minHeight: "100%", color: "var(--hp-bone, #E8E5DC)" }}>
 
       {/* ── Main card ── */}
       <motion.div
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
         style={{
-          borderRadius: 34,
-          border: `1px solid ${C(0.08)}`,
+          borderRadius: 18,
+          border: "1px solid var(--hp-divider, rgba(232,229,220,.08))",
           background: [
-            "radial-gradient(circle at 15% 0%, rgba(99,102,241,0.14), transparent 26%)",
-            "radial-gradient(circle at 80% 0%, rgba(45,212,191,0.06), transparent 20%)",
-            "linear-gradient(180deg, #0b0d14, #07080d)",
+            "radial-gradient(circle at 15% 0%, var(--hp-sage-bg, rgba(143,168,143,.08)), transparent 26%)",
+            "radial-gradient(circle at 80% 0%, rgba(184,157,217,0.04), transparent 20%)",
+            "var(--hp-bg-2, #161A18)",
           ].join(", "),
-          boxShadow: "0 40px 120px rgba(0,0,0,0.45)",
           overflow: "hidden",
           display: "grid",
           gridTemplateColumns: "1fr 2fr",
@@ -257,7 +256,12 @@ export default function ProfileClient({
                 {displayInitials}
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 26, fontWeight: 300, letterSpacing: "-0.05em", color: "#fff" }}>
+                <div style={{
+                  fontFamily: "'Fraunces', serif",
+                  fontWeight: 300, fontStyle: "italic",
+                  fontSize: 28, letterSpacing: "-0.025em",
+                  color: "var(--hp-bone, #E8E5DC)",
+                }}>
                   {displayName.trim() || email.split("@")[0]}
                 </div>
                 <div style={{ marginTop: 4, fontSize: 13, color: C(0.46) }}>{email}</div>
@@ -314,7 +318,15 @@ export default function ProfileClient({
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
             <div>
               <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.22em", color: C(0.26), fontWeight: 600 }}>Account</div>
-              <div style={{ marginTop: 8, fontSize: 32, fontWeight: 300, letterSpacing: "-0.05em", color: "#fff" }}>Personal settings</div>
+              <div style={{
+                marginTop: 8,
+                fontFamily: "'Fraunces', serif",
+                fontWeight: 300, fontStyle: "italic",
+                fontSize: 36, letterSpacing: "-0.025em",
+                color: "var(--hp-bone, #E8E5DC)",
+              }}>
+                Personal <em style={{ fontFamily: "'Newsreader', serif", color: "var(--hp-sage-pale, #C6D2BE)" }}>settings.</em>
+              </div>
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {TABS.map(({ id, label }) => (

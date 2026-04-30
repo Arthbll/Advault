@@ -1,772 +1,1100 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Save, CheckCircle2, Zap, BookOpen, ShieldOff, Shield, Play,
-  AlertCircle, RefreshCw, Power, ChevronDown, Lock, TrendingUp,
-  Eye, XCircle, ArrowUpCircle, Radio, ExternalLink,
-} from "lucide-react";
-import { useIsMobile } from "@/lib/hooks/useIsMobile";
-import { usePlan } from "@/hooks/usePlan";
+/**
+ * Rules page — Phase 2 redesign matching helmperf-rules-3-levels.html.
+ *
+ * 3 progressive levels detected from plan + signal connection:
+ *   L1 Protection — no revenue signal (no postback / tracker)
+ *   L2 Performance — signal connected, on Solo plan
+ *   L3 Autopilot — Pro plan + webhooks live
+ *
+ * NOTE: previous version (772 lines, with presets / preset cards) saved as
+ * page.previous.tsx.bak. Custom thresholds editor will be reintegrated later.
+ */
+
+import { useState, useEffect, createContext, useContext, useCallback } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { usePlan } from "@/hooks/usePlan";
 
-const C    = (op: number) => `rgba(255,255,255,${op})`;
-const LINE = "rgba(255,255,255,0.08)";
-const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
-function s(i: number) {
-  return { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.38, delay: i * 0.05, ease: EASE } };
+type Level = 1 | 2 | 3;
+
+interface UserState {
+  hasRevenueSignal: boolean;
+  webhooksLive: boolean;
 }
 
-// ─── Preset data ──────────────────────────────────────────────────────────────
-type PresetKey = "soft" | "balanced" | "aggressive" | "custom";
-interface Preset {
-  label: string; description: string;
-  kill: number; watchLow: number;
-  scaleRoi: number; scaleInc: number;
-  minSpend: number; minConv: number;
-  killHold: number; scaleHold: number;
-  killCd: number; scaleCd: number;
-  maxKills: number; maxScales: number;
+interface Rules {
+  preset: string;
+  engineMode: "automatic" | "recommendation";
+  killRoi: number;
+  watchLow: number;
+  watchHigh: number;
+  scaleRoi: number;
+  scaleIncrement: number;
+  minSpend: number;
+  minConversions: number;
+  killHoldMin: number;
+  scaleHoldMin: number;
+  killCooldownH: number;
+  scaleCooldownH: number;
+  maxKillsDay: number;
+  maxScalesDay: number;
 }
-const PRESETS: Record<PresetKey, Preset> = {
-  soft:       { label: "Careful",    description: "Waits longer before acting. Best for beginners.",          kill: -35, watchLow: -20, scaleRoi: 35, scaleInc: 5,  minSpend: 30, minConv: 4, killHold: 45, scaleHold: 90, killCd: 4, scaleCd: 8, maxKills: 3, maxScales: 1 },
-  balanced:   { label: "Balanced",   description: "The right balance for most advertisers.",                  kill: -30, watchLow: -15, scaleRoi: 30, scaleInc: 10, minSpend: 20, minConv: 3, killHold: 30, scaleHold: 60, killCd: 3, scaleCd: 6, maxKills: 5, maxScales: 2 },
-  aggressive: { label: "Aggressive", description: "Reacts fast. For experienced users.",                      kill: -20, watchLow: -10, scaleRoi: 20, scaleInc: 20, minSpend: 25, minConv: 2, killHold: 25, scaleHold: 45, killCd: 2, scaleCd: 4, maxKills: 8, maxScales: 4 },
-  custom:     { label: "Custom",     description: "You define your own thresholds.",                          kill: -30, watchLow: -15, scaleRoi: 30, scaleInc: 10, minSpend: 20, minConv: 3, killHold: 30, scaleHold: 60, killCd: 3, scaleCd: 6, maxKills: 5, maxScales: 2 },
+
+const DEFAULT_RULES: Rules = {
+  preset: "balanced",
+  engineMode: "recommendation",
+  killRoi: -30, watchLow: -15, watchHigh: 0, scaleRoi: 30,
+  scaleIncrement: 10, minSpend: 20, minConversions: 3,
+  killHoldMin: 30, scaleHoldMin: 60, killCooldownH: 6, scaleCooldownH: 6,
+  maxKillsDay: 5, maxScalesDay: 2,
 };
 
-const TONE = {
-  rose:    { border: "rgba(251,113,133,0.16)", bg: "rgba(244,63,94,0.045)",  text: "#fca5a5", rowBg: "rgba(244,63,94,0.03)"   },
-  amber:   { border: "rgba(251,191,36,0.16)",  bg: "rgba(245,158,11,0.04)",  text: "#fcd34d", rowBg: "rgba(245,158,11,0.025)" },
-  emerald: { border: "rgba(52,211,153,0.16)",  bg: "rgba(16,185,129,0.04)",  text: "#6ee7b7", rowBg: "rgba(16,185,129,0.03)"  },
-  violet:  { border: "rgba(139,92,246,0.20)",  bg: "rgba(139,92,246,0.045)", text: "#c4b5fd", rowBg: "rgba(139,92,246,0.025)" },
-};
-
-interface ActionRow { type: string; camp: string; ctx: string; date: string; r: keyof typeof TONE; isRecommend: boolean; }
-
-// ─── Small shared components ──────────────────────────────────────────────────
-function ColLabel({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return <div style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.20em", color: C(0.22), ...style }}>{children}</div>;
+interface RulesContextValue {
+  rules: Rules;
+  setRules: (r: Rules) => void;
+  saving: boolean;
+  save: () => Promise<void>;
 }
 
-function DecisionBadge({ label, color }: { label: string; color: string }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", height: 28, padding: "0 10px", borderRadius: 999, border: `1px solid ${color}33`, background: `${color}11`, fontSize: 10, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color, whiteSpace: "nowrap" }}>
-      {label}
-    </span>
-  );
+const RulesContext = createContext<RulesContextValue | null>(null);
+function useRules() {
+  const ctx = useContext(RulesContext);
+  if (!ctx) throw new Error("useRules must be used inside RulesContext");
+  return ctx;
 }
 
-function ModePill({ role, mode }: { role: "kill" | "watch" | "scale"; mode: "automatic" | "recommendation" }) {
-  if (role === "watch") return <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 500, color: "rgba(253,230,138,0.80)" }}><span style={{ width: 5, height: 5, borderRadius: "50%", background: "#fcd34d" }} />Signal</span>;
-  if (mode === "automatic") return <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 500, color: "rgba(167,243,208,0.80)" }}><span style={{ width: 5, height: 5, borderRadius: "50%", background: "#6ee7b7" }} />Auto</span>;
-  return <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 500, color: "rgba(196,181,253,0.80)" }}><span style={{ width: 5, height: 5, borderRadius: "50%", background: "#a78bfa" }} />Suggestion</span>;
-}
+export default function RulesPage() {
+  const { planId, loading } = usePlan();
+  const [userState, setUserState] = useState<UserState>({ hasRevenueSignal: false, webhooksLive: false });
+  const [rules, setRulesState] = useState<Rules>(DEFAULT_RULES);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
 
-function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
-  return (
-    <button onClick={onChange} style={{ flexShrink: 0, width: 38, height: 20, borderRadius: 99, background: on ? "#6366f1" : "rgba(255,255,255,0.10)", border: "none", cursor: "pointer", position: "relative" as const, transition: "background 0.22s" }}>
-      <motion.div animate={{ left: on ? 19 : 2 }} transition={{ type: "spring", stiffness: 500, damping: 35 }} style={{ position: "absolute" as const, top: 2, width: 16, height: 16, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 4px rgba(0,0,0,0.4)" }} />
-    </button>
-  );
-}
-
-function CustomFieldInline({ label, value, unit, unitBefore, labelColor, borderColor, onChange, min, max }: { label: string; value: number; unit?: string; unitBefore?: boolean; labelColor: string; borderColor: string; onChange: (v: number) => void; min: number; max: number; }) {
-  return (
-    <div>
-      <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.18em", color: labelColor, marginBottom: 4 }}>{label}</div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 3 }}>
-        {unitBefore && unit && <span style={{ fontSize: 14, fontWeight: 300, color: labelColor, marginRight: 1 }}>{unit}</span>}
-        <input type="number" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))}
-          style={{ width: 76, background: "transparent", border: "none", borderBottom: `1px solid ${borderColor}`, padding: "2px 0 5px", fontSize: 26, fontWeight: 200, letterSpacing: "-0.05em", color: C(0.90), outline: "none", colorScheme: "dark" as const }}
-          onFocus={e => { e.currentTarget.style.borderBottomColor = borderColor.replace(/[\d.]+\)$/, m => `${Math.min(parseFloat(m) * 2.5, 0.7)})`); }}
-          onBlur={e => { e.currentTarget.style.borderBottomColor = borderColor; }}
-        />
-        {!unitBefore && unit && <span style={{ fontSize: 14, fontWeight: 300, color: labelColor }}>{unit}</span>}
-      </div>
-    </div>
-  );
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-export default function DecisionRulesPage() {
-  const isMobile = useIsMobile();
-  const { canUseAutomatic, plan: currentPlan } = usePlan();
-
-  // ── State ─────────────────────────────────────────────────────────────────
-  const [key,          setKey]          = useState<PresetKey>("balanced");
-  const [saved,        setSaved]        = useState(false);
-  const [saving,       setSaving]       = useState(false);
-  const [actions,      setActions]      = useState<ActionRow[]>([]);
-  const [engineMode,   setEngineMode]   = useState<"automatic" | "recommendation">("recommendation");
-  const [killEnabled,  setKillEnabled]  = useState(false);
-  const [engPaused,    setEngPaused]    = useState(false);
-  const [pausedUntil,  setPausedUntil]  = useState<string | null>(null);
-  const [pauseLoading, setPauseLoading] = useState(false);
-  const [spendOnly,    setSpendOnly]    = useState(false);
-  const [maxSpend,     setMaxSpend]     = useState<number | null>(null);
-  const [timeWindowEnabled, setTimeWindowEnabled] = useState(false);
-  const [timeWindowStart,   setTimeWindowStart]   = useState<number>(8);
-  const [timeWindowEnd,     setTimeWindowEnd]     = useState<number>(22);
-  const [customValues, setCustomValues] = useState<Preset>({ ...PRESETS.balanced, label: "Custom", description: "You define your own thresholds." });
-  const [showCustomAdv, setShowCustomAdv] = useState(false);
-  const [overlayVisible, setOverlayVisible] = useState(false);
-  const [overlayMode,    setOverlayMode]    = useState<"automatic" | "recommendation">("automatic");
-  const [mounted,      setMounted]      = useState(false);
-  const [scanning,     setScanning]     = useState(false);
-  const [scanResult,   setScanResult]   = useState<{ checked: number; killed: number; scaled: number } | null>(null);
-  const [scanError,    setScanError]    = useState(false);
-  const [hasRevenue,   setHasRevenue]   = useState<boolean | null>(null); // null = loading
-
-  useEffect(() => setMounted(true), []);
-  const p = key === "custom" ? customValues : PRESETS[key];
-
-  // ── Load config on mount ──────────────────────────────────────────────────
+  // Load existing rules
   useEffect(() => {
-    fetch("/api/settings")
-      .then(r => r.json())
-      .then((data: { settings?: { killSwitchEnabled?: boolean; spendOnlyMode?: boolean; maxSpendPerCampaign?: number | null }; decision?: { preset?: string; engineMode?: string; killRoi?: number; watchLow?: number; scaleRoi?: number; scaleIncrement?: number; minSpend?: number; minConversions?: number; killHoldMin?: number; scaleHoldMin?: number; killCooldownH?: number; scaleCooldownH?: number; maxKillsDay?: number; maxScalesDay?: number; timeWindowStart?: number | null; timeWindowEnd?: number | null; }; }) => {
-        const st = data.settings ?? {};
-        const d  = data.decision ?? {};
-        const validPresets: PresetKey[] = ["soft", "balanced", "aggressive", "custom"];
-        if (d.preset && validPresets.includes(d.preset as PresetKey)) setKey(d.preset as PresetKey);
-        if (d.engineMode === "recommendation" || d.engineMode === "automatic") setEngineMode(d.engineMode as "automatic" | "recommendation");
-        setKillEnabled(st.killSwitchEnabled ?? false);
-        setSpendOnly(st.spendOnlyMode ?? false);
-        setMaxSpend(st.maxSpendPerCampaign ?? null);
-        setTimeWindowEnabled(d.timeWindowStart != null && d.timeWindowEnd != null);
-        setTimeWindowStart(d.timeWindowStart ?? 8);
-        setTimeWindowEnd(d.timeWindowEnd ?? 22);
-        if (d.preset === "custom" && d.killRoi != null) {
-          setCustomValues({ label: "Custom", description: "You define your own thresholds.", kill: d.killRoi ?? -30, watchLow: d.watchLow ?? -15, scaleRoi: d.scaleRoi ?? 30, scaleInc: d.scaleIncrement ?? 10, minSpend: d.minSpend ?? 20, minConv: d.minConversions ?? 3, killHold: d.killHoldMin ?? 30, scaleHold: d.scaleHoldMin ?? 60, killCd: d.killCooldownH ?? 3, scaleCd: d.scaleCooldownH ?? 6, maxKills: d.maxKillsDay ?? 5, maxScales: d.maxScalesDay ?? 2 });
+    fetch("/api/rules")
+      .then(r => r.ok ? r.json() : null)
+      .then((d: Partial<Rules> | null) => {
+        if (d && typeof d.killRoi === "number") {
+          setRulesState({ ...DEFAULT_RULES, ...d });
         }
-      }).catch(() => {});
-
-    fetch("/api/engine/emergency-stop")
-      .then(r => r.json())
-      .then((d: { paused?: boolean; pausedUntil?: string | null }) => { setEngPaused(d.paused ?? false); setPausedUntil(d.pausedUntil ?? null); })
+      })
       .catch(() => {});
 
-    fetch("/api/revenue/signal")
-      .then(r => r.json())
-      .then((d: { hasRevenue?: boolean }) => setHasRevenue(d.hasRevenue ?? false))
-      .catch(() => setHasRevenue(false));
-  }, []);
-
-  useEffect(() => {
-    fetch("/api/engine/actions?limit=5")
-      .then(r => r.json())
-      .then((data: { events?: Array<{ id: string; state: string; tone: "rose"|"amber"|"emerald"; isRecommend?: boolean; campaign: string; network: string; detail: string; time: string }> }) => {
-        if (Array.isArray(data.events) && data.events.length > 0) {
-          setActions(data.events.map(ev => ({
-            type: ev.isRecommend ? (ev.state === "SCALE" ? "Suggest scale" : ev.state === "WATCH" ? "Watch" : "Suggest pause") : (ev.state === "KILL" ? "Kill" : ev.state === "WATCH" ? "Watch" : "Scale"),
-            camp: ev.campaign || "Campaign", ctx: ev.detail, date: ev.time,
-            r: ev.isRecommend ? "violet" : ev.tone, isRecommend: ev.isRecommend ?? false,
-          })));
+    // Probe revenue signal
+    fetch("/api/postback/status")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d) {
+          setUserState({
+            hasRevenueSignal: !!d.hasReceivedPostback,
+            webhooksLive: !!d.webhooksConfigured,
+          });
         }
-      }).catch(() => {});
+      })
+      .catch(() => {});
   }, []);
 
-  // ── Save ──────────────────────────────────────────────────────────────────
-  async function handleSave() {
+  const setRules = useCallback((r: Rules) => setRulesState(r), []);
+
+  const save = useCallback(async () => {
     setSaving(true);
     try {
-      await fetch("/api/settings", {
-        method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ killSwitchEnabled: killEnabled, spendOnlyMode: spendOnly, maxSpendPerCampaign: maxSpend, roiThreshold: p.kill, preset: key, engineMode, killRoi: p.kill, watchLow: p.watchLow, watchHigh: 0, scaleRoi: p.scaleRoi, scaleIncrement: p.scaleInc, minSpend: p.minSpend, minConversions: p.minConv, killHoldMin: p.killHold, scaleHoldMin: p.scaleHold, killCooldownH: p.killCd, scaleCooldownH: p.scaleCd, maxKillsDay: p.maxKills, maxScalesDay: p.maxScales, timeWindowStart: timeWindowEnabled ? timeWindowStart : null, timeWindowEnd: timeWindowEnabled ? timeWindowEnd : null }),
+      const res = await fetch("/api/rules", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(rules),
       });
-      setSaved(true); setTimeout(() => setSaved(false), 2200);
-    } catch { /* silent */ } finally { setSaving(false); }
-  }
+      if (res.ok) {
+        setToast({ msg: "Rules saved", ok: true });
+      } else {
+        const j = await res.json().catch(() => ({}));
+        setToast({ msg: j.error ?? "Save failed", ok: false });
+      }
+    } catch {
+      setToast({ msg: "Network error", ok: false });
+    } finally {
+      setSaving(false);
+      setTimeout(() => setToast(null), 3000);
+    }
+  }, [rules]);
 
-  async function handleEmergencyStop() {
-    setPauseLoading(true);
-    try {
-      const res  = await fetch("/api/engine/emergency-stop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: engPaused ? "resume" : "pause", durationH: 24 }) });
-      const data = await res.json() as { paused?: boolean; pausedUntil?: string | null };
-      setEngPaused(data.paused ?? false); setPausedUntil(data.pausedUntil ?? null);
-    } catch { /* silent */ } finally { setPauseLoading(false); }
-  }
+  if (loading) return null;
 
-  function fmtPausedUntil(iso: string | null) {
-    if (!iso) return "";
-    const d = new Date(iso);
-    return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + " on " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  }
+  const level: Level =
+    !userState.hasRevenueSignal ? 1 :
+    planId !== "pro"            ? 2 :
+                                  3;
 
-  function handleModeSwitch(m: "automatic" | "recommendation") {
-    if (m === engineMode) return;
-    setEngineMode(m); setOverlayMode(m); setOverlayVisible(true);
-    setTimeout(() => setOverlayVisible(false), 900);
-  }
+  return (
+    <RulesContext.Provider value={{ rules, setRules, saving, save }}>
+      <div style={{ background: "var(--hp-bg, #0F1311)", minHeight: "100%", color: "var(--hp-bone, #E8E5DC)", fontFamily: "Manrope, sans-serif" }}>
+        <style>{styles}</style>
 
-  async function handleRunScan() {
-    setScanning(true); setScanResult(null); setScanError(false);
-    try {
-      const res  = await fetch("/api/kill-switch/run", { method: "POST" });
-      const data = await res.json() as { ok: boolean; checked?: number; killed?: number; scaled?: number; errors?: string[] };
-      if (!data.ok) throw new Error();
-      setScanResult({ checked: data.checked ?? 0, killed: data.killed ?? 0, scaled: data.scaled ?? 0 });
-      setTimeout(() => setScanResult(null), 8000);
-    } catch { setScanError(true); setTimeout(() => setScanError(false), 4000); } finally { setScanning(false); }
-  }
-
-  // ── Shared mini-components ────────────────────────────────────────────────
-  function SCard({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-    return <div style={{ border: `1px solid ${LINE}`, borderRadius: 20, padding: 20, background: "rgba(255,255,255,0.02)", ...style }}>{children}</div>;
-  }
-
-  function SaveBtn() {
-    return (
-      <button onClick={handleSave} disabled={saving} style={{ height: 40, padding: "0 18px", borderRadius: 12, border: "none", background: saved ? "linear-gradient(90deg,#10b981,#059669)" : "linear-gradient(90deg,#8b5cf6,#7c3aed)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: saving ? "default" : "pointer", display: "flex", alignItems: "center", gap: 7, opacity: saving ? 0.65 : 1, boxShadow: saved ? "none" : "0 4px 18px rgba(139,92,246,0.24)", transition: "background 0.3s", whiteSpace: "nowrap" as const }}>
-        {saved ? <><CheckCircle2 size={14} />Saved</> : <><Save size={14} />{saving ? "Saving…" : "Save"}</>}
-      </button>
-    );
-  }
-
-  // ── Recent actions ────────────────────────────────────────────────────────
-  function RecentActions() {
-    return (
-      <div style={{ borderRadius: 18, border: `1px solid ${C(0.08)}`, overflow: "hidden", background: C(0.015) }}>
-        <div style={{ padding: "12px 20px", borderBottom: `1px solid ${C(0.06)}` }}>
-          <ColLabel>Latest engine actions</ColLabel>
-        </div>
-        <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column" as const, gap: 7 }}>
-          {actions.length === 0 ? (
-            <div style={{ padding: "18px 6px", fontSize: 12, color: C(0.28), textAlign: "center" as const }}>
-              No actions yet — they&apos;ll appear here once the engine has processed your campaigns.
-            </div>
-          ) : actions.slice(0, 5).map((r, i) => {
-            const t = TONE[r.r];
-            return (
-              <div key={i} style={{ borderRadius: 11, border: t.border, background: t.bg, padding: "10px 14px", display: "flex", alignItems: "flex-start", gap: 12 }}>
-                <div style={{ flexShrink: 0, marginTop: 1 }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase" as const, color: t.text, border: `1px solid ${t.border}`, background: t.bg, padding: "3px 8px", borderRadius: 6 }}>{r.type}</span>
-                  {r.isRecommend && <div style={{ fontSize: 8, fontWeight: 600, color: "rgba(196,181,253,0.55)", marginTop: 3 }}>suggestion</div>}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, color: C(0.86), fontWeight: 500 }}>{r.camp}</div>
-                  <div style={{ fontSize: 11, color: C(0.40), marginTop: 2 }}>{r.ctx}</div>
-                </div>
-                <span style={{ fontSize: 11, color: C(0.26), whiteSpace: "nowrap", flexShrink: 0 }}>{r.date}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // ── Emergency stop ────────────────────────────────────────────────────────
-  function EmergencyStop() {
-    return (
-      <div style={{ borderRadius: 18, border: engPaused ? "1px solid rgba(251,191,36,0.28)" : `1px solid ${C(0.07)}`, background: engPaused ? "rgba(245,158,11,0.04)" : C(0.015), padding: "20px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" as const, transition: "all 0.3s ease" }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-            {engPaused ? <ShieldOff size={14} color="rgba(253,230,138,0.80)" /> : <Shield size={14} color={C(0.38)} />}
-            <span style={{ fontSize: 13, fontWeight: 600, color: engPaused ? "rgba(253,230,138,0.90)" : C(0.78) }}>{engPaused ? "Automation paused" : "Emergency stop"}</span>
-          </div>
-          <p style={{ fontSize: 12, color: engPaused ? "rgba(251,191,36,0.55)" : C(0.35), margin: 0, lineHeight: 1.6, maxWidth: 520 }}>
-            {engPaused ? `All actions are suspended until ${fmtPausedUntil(pausedUntil)}.` : "Immediately suspends all Kill and Scale actions for 24h. Alerts will keep running."}
-          </p>
-        </div>
-        <button onClick={handleEmergencyStop} disabled={pauseLoading} style={{ height: 40, padding: "0 20px", borderRadius: 12, border: engPaused ? "1px solid rgba(251,191,36,0.30)" : "1px solid rgba(248,113,133,0.28)", background: engPaused ? "rgba(245,158,11,0.10)" : "rgba(244,63,94,0.08)", color: engPaused ? "rgba(253,230,138,0.85)" : "#fca5a5", fontSize: 12, fontWeight: 600, cursor: pauseLoading ? "default" : "pointer", opacity: pauseLoading ? 0.5 : 1, display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" as const, flexShrink: 0 }}>
-          {engPaused ? <><Shield size={13} />Resume</> : <><ShieldOff size={13} />Suspend all</>}
-        </button>
-      </div>
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // ── STATE 1 — PROTECTION MODE (no revenue signal) ────────────────────────
-  // ─────────────────────────────────────────────────────────────────────────
-  function ProtectionMode() {
-    return (
-      <div style={{ display: "flex", flexDirection: "column" as const, gap: 20 }}>
-
-        {/* Hero */}
-        <motion.div {...s(1)}>
-          <div style={{ borderRadius: 22, border: "1px solid rgba(251,191,36,0.20)", background: "linear-gradient(135deg,rgba(245,158,11,0.07),rgba(245,158,11,0.02))", padding: isMobile ? "24px 20px" : "32px 36px", display: "flex", flexDirection: isMobile ? "column" as const : "row" as const, alignItems: isMobile ? "flex-start" : "center", gap: 28 }}>
-            <div style={{ width: 56, height: 56, borderRadius: 18, border: "1px solid rgba(251,191,36,0.25)", background: "rgba(251,191,36,0.10)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <Shield size={24} color="rgba(251,191,36,0.80)" strokeWidth={1.5} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.22em", color: "rgba(251,191,36,0.55)", marginBottom: 8 }}>Active mode</div>
-              <div style={{ fontSize: isMobile ? 20 : 26, fontWeight: 300, letterSpacing: "-0.04em", color: C(0.92), marginBottom: 8 }}>
-                Budget protection
-              </div>
-              <div style={{ fontSize: 13, color: C(0.45), lineHeight: 1.7, maxWidth: 560 }}>
-                Without a revenue signal, the engine can&apos;t measure campaign profitability. It monitors your <strong style={{ color: C(0.65) }}>spend only</strong> and protects your budget by pausing campaigns that exceed the cap you set.
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Budget protection config */}
-        <motion.div {...s(2)}>
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
-
-            {/* Engine ON/OFF + max spend */}
-            <SCard>
-              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.18em", color: C(0.28), marginBottom: 16 }}>Configuration</div>
-
-              {/* Engine toggle */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 16px", borderRadius: 14, border: killEnabled ? "1px solid rgba(74,222,128,0.25)" : `1px solid ${LINE}`, background: killEnabled ? "rgba(74,222,128,0.06)" : "rgba(255,255,255,0.02)", marginBottom: 12, transition: "all 0.25s" }}>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: killEnabled ? "rgba(134,239,172,0.90)" : C(0.75), marginBottom: 2 }}>
-                    {killEnabled ? "Engine active" : "Engine off"}
-                  </div>
-                  <div style={{ fontSize: 11, color: C(0.35) }}>
-                    {killEnabled ? "Monitoring spend right now" : "No automatic actions"}
-                  </div>
-                </div>
-                <button onClick={() => setKillEnabled(v => !v)} style={{ height: 36, padding: "0 14px", borderRadius: 10, border: killEnabled ? "1px solid rgba(74,222,128,0.28)" : `1px solid ${LINE}`, background: killEnabled ? "rgba(74,222,128,0.10)" : "rgba(255,255,255,0.04)", color: killEnabled ? "#86efac" : C(0.50), fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                  <Power size={12} strokeWidth={2} />{killEnabled ? "Disable" : "Enable"}
-                </button>
-              </div>
-
-              {/* Max spend */}
-              <div style={{ padding: "14px 16px", borderRadius: 14, border: `1px solid ${LINE}`, background: "rgba(255,255,255,0.02)", marginBottom: 12 }}>
-                <div style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase" as const, letterSpacing: "0.16em", color: C(0.28), marginBottom: 10 }}>Max spend per campaign</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                  <span style={{ fontSize: 13, color: C(0.40) }}>€</span>
-                  <input type="number" min={0} step={1} value={maxSpend ?? ""} placeholder="No limit"
-                    onChange={e => { const v = e.target.value; setMaxSpend(v === "" ? null : Number(v)); }}
-                    style={{ width: 110, padding: "6px 10px", borderRadius: 8, fontSize: 13, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.10)", color: C(0.85), outline: "none", colorScheme: "dark" as const }}
-                    onFocus={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.22)"; }}
-                    onBlur={e  => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.10)"; }}
-                  />
-                </div>
-                <div style={{ fontSize: 11, color: C(0.28), lineHeight: 1.5 }}>The engine automatically pauses any campaign exceeding this amount.</div>
-              </div>
-
-              {/* Spend-only toggle */}
-              <div style={{ padding: "13px 16px", borderRadius: 14, border: spendOnly ? "1px solid rgba(251,191,36,0.18)" : `1px solid ${LINE}`, background: spendOnly ? "rgba(245,158,11,0.04)" : "rgba(255,255,255,0.02)", display: "flex", alignItems: "flex-start", gap: 12, transition: "all 0.25s" }}>
-                <Toggle on={spendOnly} onChange={() => setSpendOnly(v => !v)} />
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: spendOnly ? "rgba(253,230,138,0.90)" : C(0.70), marginBottom: 3 }}>Spend-only mode</div>
-                  <div style={{ fontSize: 11, color: C(0.30), lineHeight: 1.5 }}>For networks that don&apos;t pass conversion data. The engine relies on spend only.</div>
-                </div>
-              </div>
-            </SCard>
-
-            {/* Active hours + checklist */}
-            <SCard>
-              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.18em", color: C(0.28), marginBottom: 16 }}>Active hours</div>
-
-              <div style={{ padding: "13px 16px", borderRadius: 14, border: timeWindowEnabled ? "1px solid rgba(99,102,241,0.22)" : `1px solid ${LINE}`, background: timeWindowEnabled ? "rgba(99,102,241,0.04)" : "rgba(255,255,255,0.02)", marginBottom: 12, transition: "all 0.25s" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: timeWindowEnabled ? 12 : 0 }}>
-                  <Toggle on={timeWindowEnabled} onChange={() => setTimeWindowEnabled(v => !v)} />
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: timeWindowEnabled ? "rgba(165,180,252,0.90)" : C(0.70) }}>Restrict active hours</div>
-                    {!timeWindowEnabled && <div style={{ fontSize: 11, color: C(0.30) }}>Engine runs 24/7 by default</div>}
-                  </div>
-                </div>
-                {timeWindowEnabled && (
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    {[timeWindowStart, timeWindowEnd].map((val, idx) => (
-                      <select key={idx} value={val} onChange={e => idx === 0 ? setTimeWindowStart(Number(e.target.value)) : setTimeWindowEnd(Number(e.target.value))}
-                        style={{ padding: "5px 8px", borderRadius: 8, fontSize: 12, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.10)", color: C(0.85), outline: "none", colorScheme: "dark" as const }}>
-                        {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
-                      </select>
-                    ))}
-                    <span style={{ fontSize: 12, color: C(0.30) }}>UTC</span>
-                  </div>
-                )}
-              </div>
-
-              {/* What the engine does right now */}
-              <div style={{ padding: "14px 16px", borderRadius: 14, border: `1px solid ${LINE}`, background: "rgba(255,255,255,0.015)" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.16em", color: C(0.25), marginBottom: 12 }}>What the engine does right now</div>
-                {[
-                  { icon: <Shield size={13} color="rgba(251,191,36,0.70)" />, text: "Pause if spend > cap", active: true },
-                  { icon: <XCircle size={13} color={C(0.20)} />,              text: "Kill if ROI < threshold", active: false },
-                  { icon: <Eye size={13} color={C(0.20)} />,                  text: "ROI monitoring", active: false },
-                  { icon: <ArrowUpCircle size={13} color={C(0.20)} />,        text: "Scale if ROI > threshold", active: false },
-                ].map((row, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: i < 3 ? 9 : 0 }}>
-                    {row.icon}
-                    <span style={{ fontSize: 12, color: row.active ? C(0.70) : C(0.28) }}>{row.text}</span>
-                    {!row.active && <span style={{ marginLeft: "auto", fontSize: 10, color: C(0.22), fontWeight: 600, letterSpacing: "0.08em" }}>Locked</span>}
-                  </div>
-                ))}
-              </div>
-            </SCard>
-          </div>
-        </motion.div>
-
-        {/* CTA — connect a revenue signal */}
-        <motion.div {...s(3)}>
-          <div style={{ borderRadius: 22, border: "1px solid rgba(99,102,241,0.22)", background: "linear-gradient(135deg,rgba(99,102,241,0.07),rgba(99,102,241,0.02))", padding: isMobile ? "24px 20px" : "28px 32px" }}>
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, flexWrap: "wrap" as const, marginBottom: 24 }}>
-              <div>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.22em", color: "rgba(165,180,252,0.55)", marginBottom: 8 }}>Unlock the full engine</div>
-                <div style={{ fontSize: isMobile ? 18 : 22, fontWeight: 300, letterSpacing: "-0.03em", color: C(0.90), marginBottom: 6 }}>
-                  Connect a revenue signal
-                </div>
-                <div style={{ fontSize: 13, color: C(0.42), lineHeight: 1.7, maxWidth: 520 }}>
-                  Once the engine knows how much you earn per campaign, it can decide to pause losing campaigns, monitor stagnant ones, and scale winners — using real ROI, not just spend.
-                </div>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: 12, border: "1px solid rgba(52,211,153,0.20)", background: "rgba(52,211,153,0.06)", flexShrink: 0 }}>
-                <TrendingUp size={14} color="rgba(52,211,153,0.70)" strokeWidth={1.5} />
-                <span style={{ fontSize: 12, fontWeight: 600, color: "rgba(167,243,208,0.80)" }}>Kill · Watch · Scale unlocked</span>
-              </div>
-            </div>
-
-            {/* 3 options */}
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr", gap: 12 }}>
-              {[
-                {
-                  icon: <Radio size={16} color="rgba(125,211,252,0.80)" strokeWidth={1.5} />,
-                  title: "Direct postback",
-                  desc: "Using an external tracker (Binom, RedTrack…)? Set up your postback URL in Settings and conversions will flow in automatically.",
-                  href: "/dashboard/settings?tab=postbacks",
-                  cta: "Set up postback",
-                  color: "rgba(14,165,233,0.80)",
-                  border: "rgba(14,165,233,0.18)",
-                  bg: "rgba(14,165,233,0.05)",
-                },
-                {
-                  icon: <div style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(139,92,246,0.30)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: "#c4b5fd" }}>V</div>,
-                  title: "Voluum",
-                  desc: "Already using Voluum? Connect your account and Helmperf pulls your conversion data directly.",
-                  href: "/dashboard/settings?tab=connections",
-                  cta: "Connect Voluum",
-                  color: "rgba(139,92,246,0.80)",
-                  border: "rgba(139,92,246,0.18)",
-                  bg: "rgba(139,92,246,0.05)",
-                },
-                {
-                  icon: <div style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(52,211,153,0.25)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800, color: "#6ee7b7" }}>B</div>,
-                  title: "Bemob",
-                  desc: "Already using Bemob? Same deal — connect your account and your conversions feed the engine automatically.",
-                  href: "/dashboard/settings?tab=connections",
-                  cta: "Connect Bemob",
-                  color: "rgba(52,211,153,0.80)",
-                  border: "rgba(52,211,153,0.18)",
-                  bg: "rgba(52,211,153,0.05)",
-                },
-              ].map(opt => (
-                <div key={opt.title} style={{ borderRadius: 16, border: `1px solid ${opt.border}`, background: opt.bg, padding: "18px 18px 16px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                    {opt.icon}
-                    <span style={{ fontSize: 13, fontWeight: 600, color: C(0.80) }}>{opt.title}</span>
-                  </div>
-                  <div style={{ fontSize: 12, color: C(0.38), lineHeight: 1.65, marginBottom: 14 }}>{opt.desc}</div>
-                  <a href={opt.href} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, color: opt.color, border: `1px solid ${opt.border}`, background: opt.bg, borderRadius: 8, padding: "7px 12px", textDecoration: "none", cursor: "pointer" }}>
-                    {opt.cta} <ExternalLink size={10} />
-                  </a>
-                </div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        <RecentActions />
-        <EmergencyStop />
-      </div>
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // ── STATE 2 — PROFIT ENGINE (revenue signal active) ───────────────────────
-  // ─────────────────────────────────────────────────────────────────────────
-  function ProfitEngineMode() {
-    const safetyRows: [string, string][] = [
-      ["Min spend before action",    `€${p.minSpend}`],
-      ["Min conversions to scale",   String(p.minConv)],
-      ["Kill hold time",             `${p.killHold} min`],
-      ["Scale hold time",            `${p.scaleHold} min`],
-      ["Kill cooldown",              `${p.killCd}h`],
-      ["Scale cooldown",             `${p.scaleCd}h`],
-      ["Max kills / day",            String(p.maxKills)],
-      ["Max scales / day",           String(p.maxScales)],
-      ["Bid increment",              `+${p.scaleInc}%`],
-    ];
-
-    return (
-      <div style={{ display: "flex", flexDirection: "column" as const, gap: 20 }}>
-
-        {/* 1. Engine ON/OFF + mode */}
-        <motion.div {...s(1)}>
-          <SCard style={{ border: killEnabled ? "1px solid rgba(74,222,128,0.22)" : `1px solid ${LINE}`, background: killEnabled ? "linear-gradient(180deg,rgba(74,222,128,0.05),rgba(74,222,128,0.01))" : "rgba(255,255,255,0.02)", transition: "all 0.3s" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" as const }}>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: killEnabled ? "rgba(134,239,172,0.90)" : C(0.75), marginBottom: 4 }}>
-                  {killEnabled ? "Profit engine active" : "Engine off"}
-                </div>
-                <div style={{ fontSize: 12, color: C(0.38), lineHeight: 1.55, maxWidth: 480 }}>
-                  {killEnabled ? "Helmperf is monitoring your campaigns with real-time ROI data." : "Enable the engine so Helmperf starts monitoring and acting."}
-                </div>
-              </div>
-              <button onClick={() => setKillEnabled(v => !v)} style={{ height: 44, padding: "0 20px", borderRadius: 14, border: killEnabled ? "1px solid rgba(74,222,128,0.30)" : `1px solid ${LINE}`, background: killEnabled ? "rgba(74,222,128,0.12)" : "rgba(255,255,255,0.06)", color: killEnabled ? "#86efac" : C(0.65), fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "all 0.22s", display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" as const, flexShrink: 0 }}>
-                <Power size={14} strokeWidth={2} />{killEnabled ? "Disable" : "Enable engine"}
-              </button>
-            </div>
-
-            <AnimatePresence>
-              {killEnabled && (
-                <motion.div initial={{ opacity: 0, height: 0, marginTop: 0 }} animate={{ opacity: 1, height: "auto", marginTop: 20 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} transition={{ duration: 0.28, ease: EASE }} style={{ overflow: "hidden" }}>
-                  <div style={{ borderTop: `1px solid rgba(255,255,255,0.06)`, paddingTop: 20 }}>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: C(0.40), marginBottom: 12, textTransform: "uppercase" as const, letterSpacing: "0.14em" }}>How should the engine act?</div>
-                    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 10 }}>
-                      {(["recommendation", "automatic"] as const).map(m => {
-                        const isAuto   = m === "automatic";
-                        const isActive = engineMode === m;
-                        const locked   = isAuto && !canUseAutomatic;
-                        return (
-                          <button key={m} onClick={() => locked ? null : handleModeSwitch(m)} style={{ borderRadius: 16, border: isActive ? (isAuto ? "1px solid rgba(74,222,128,0.35)" : "1px solid rgba(139,92,246,0.35)") : `1px solid ${LINE}`, background: isActive ? (isAuto ? "rgba(74,222,128,0.08)" : "rgba(139,92,246,0.10)") : "rgba(255,255,255,0.02)", padding: "16px 18px", cursor: locked ? "not-allowed" : "pointer", textAlign: "left" as const, opacity: locked ? 0.6 : 1, position: "relative" as const }}>
-                            {locked && <Link href="/dashboard/settings?tab=plan" onClick={e => e.stopPropagation()} style={{ position: "absolute", top: 10, right: 10, display: "flex", alignItems: "center", gap: 3, padding: "2px 7px", borderRadius: 99, background: "rgba(139,92,246,0.12)", border: "1px solid rgba(139,92,246,0.25)", fontSize: 9, fontWeight: 700, color: "rgba(196,181,253,0.9)", textDecoration: "none", letterSpacing: "0.06em", textTransform: "uppercase" as const }}><Lock size={7} /> Pro</Link>}
-                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                              {isAuto ? <Zap size={14} color={isActive ? "rgba(134,239,172,0.90)" : C(0.40)} strokeWidth={1.5} /> : <BookOpen size={14} color={isActive ? "rgba(196,181,253,0.90)" : C(0.40)} strokeWidth={1.5} />}
-                              <span style={{ fontSize: 13, fontWeight: 600, color: isActive ? (isAuto ? "rgba(134,239,172,0.95)" : "rgba(196,181,253,0.95)") : C(0.70) }}>{isAuto ? "Automatic mode" : "Suggestion mode"}</span>
-                              {isActive && <span style={{ marginLeft: "auto", width: 7, height: 7, borderRadius: "50%", background: isAuto ? "#6ee7b7" : "#a78bfa", flexShrink: 0 }} />}
-                            </div>
-                            <div style={{ fontSize: 12, color: C(0.38), lineHeight: 1.6 }}>
-                              {isAuto ? <>The engine <strong style={{ color: C(0.60) }}>acts on its own</strong> — it pauses and scales your campaigns without asking.</> : <>The engine <strong style={{ color: C(0.60) }}>tells you what it would do</strong>, but doesn&apos;t act. You stay in control.</>}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </SCard>
-        </motion.div>
-
-        {/* 2. Presets */}
-        <motion.div {...s(2)}>
-          <div style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: C(0.55) }}>Aggressiveness level</div>
-            <div style={{ height: 1, flex: 1, background: `linear-gradient(to right, ${LINE}, transparent)` }} />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 10 }}>
-            {(["soft", "balanced", "aggressive", "custom"] as PresetKey[]).map(k => (
-              <button key={k} onClick={() => setKey(k)} style={{ borderRadius: 16, border: key === k ? "1px solid rgba(139,92,246,0.35)" : `1px solid ${LINE}`, background: key === k ? "rgba(139,92,246,0.12)" : "rgba(255,255,255,0.02)", padding: "14px 16px", cursor: "pointer", textAlign: "left" as const, transition: "all 0.18s", position: "relative" as const }}>
-                {key === k && <span style={{ position: "absolute", top: 10, right: 10, width: 7, height: 7, borderRadius: "50%", background: "#a78bfa" }} />}
-                <div style={{ fontSize: 14, fontWeight: 600, color: key === k ? "rgba(196,181,253,0.95)" : C(0.75), marginBottom: 5 }}>{PRESETS[k].label}</div>
-                <div style={{ fontSize: 11, color: C(0.35), lineHeight: 1.5 }}>{PRESETS[k].description}</div>
-                {key === k && <div style={{ marginTop: 10, fontSize: 10, color: "rgba(196,181,253,0.55)" }}>Kill {PRESETS[k].kill}% · Scale +{PRESETS[k].scaleRoi}%</div>}
-              </button>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* 3. Kill / Watch / Scale rules */}
-        <motion.div {...s(3)}>
-          <div style={{ borderRadius: 18, border: `1px solid ${LINE}`, overflow: "hidden", background: "linear-gradient(180deg,rgba(14,15,23,0.96),rgba(8,9,14,0.98))" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "90px 1fr 1fr 90px", gap: 12, padding: "10px 16px", borderBottom: `1px solid ${LINE}` }}>
-              <ColLabel>Decision</ColLabel><ColLabel>Trigger</ColLabel><ColLabel>Action</ColLabel><ColLabel>Mode</ColLabel>
-            </div>
-            {[
-              { label: "Kill",  color: "#f87171", tone: TONE.rose,    trigger: `ROI < ${p.kill}%`,          action: engineMode === "automatic" ? "Pause campaign" : "Suggest pause", role: "kill"  as const },
-              { label: "Watch", color: "#fbbf24", tone: TONE.amber,   trigger: `ROI ${p.watchLow}% → 0%`,   action: "Manual alert",                                                   role: "watch" as const },
-              { label: "Scale", color: "#34d399", tone: TONE.emerald, trigger: `ROI > +${p.scaleRoi}%`,     action: engineMode === "automatic" ? `Bid +${p.scaleInc}%` : "Suggest scale", role: "scale" as const },
-            ].map((row, i) => (
-              <div key={row.label} style={{ display: "grid", gridTemplateColumns: "90px 1fr 1fr 90px", gap: 12, padding: "14px 16px", alignItems: "center", borderBottom: i < 2 ? `1px solid ${LINE}` : "none", background: row.tone.rowBg }}>
-                <DecisionBadge label={row.label} color={row.color} />
-                <div style={{ fontSize: 13, fontWeight: 300, letterSpacing: "-0.02em", color: C(0.80) }}>{row.trigger}</div>
-                <div style={{ fontSize: 13, fontWeight: 300, letterSpacing: "-0.02em", color: C(0.80) }}>{row.action}</div>
-                <ModePill role={row.role} mode={engineMode} />
-              </div>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* 4. Custom editor */}
         <AnimatePresence>
-          {key === "custom" && (
-            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.28, ease: EASE }} style={{ borderRadius: 18, border: `1px solid ${C(0.08)}`, overflow: "hidden", background: "linear-gradient(180deg,rgba(14,15,23,0.96),rgba(8,9,14,0.98))" }}>
-              <div style={{ padding: "12px 24px", borderBottom: `1px solid ${C(0.05)}`, display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(255,255,255,0.015)" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.22em", color: C(0.28) }}>Custom thresholds</div>
-                <div style={{ fontSize: 11, color: C(0.25) }}>Saved with the Save button</div>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr" }}>
-                <div style={{ padding: "22px 28px 24px", borderRight: isMobile ? "none" : `1px solid ${C(0.05)}`, background: "rgba(244,63,94,0.022)" }}>
-                  <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.24em", color: "rgba(248,113,113,0.55)", marginBottom: 20 }}>Kill</div>
-                  <CustomFieldInline label="ROI threshold" value={customValues.kill} unit="%" labelColor="rgba(248,113,113,0.45)" borderColor="rgba(248,113,113,0.20)" min={-100} max={-1} onChange={v => setCustomValues(prev => ({ ...prev, kill: v }))} />
-                </div>
-                <div style={{ padding: "22px 28px 24px", borderRight: isMobile ? "none" : `1px solid ${C(0.05)}`, background: "rgba(245,158,11,0.018)" }}>
-                  <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.24em", color: "rgba(251,191,36,0.55)", marginBottom: 20 }}>Watch</div>
-                  <CustomFieldInline label="Watch ROI floor" value={customValues.watchLow} unit="%" labelColor="rgba(251,191,36,0.45)" borderColor="rgba(251,191,36,0.18)" min={-100} max={-1} onChange={v => setCustomValues(prev => ({ ...prev, watchLow: v }))} />
-                </div>
-                <div style={{ padding: "22px 28px 24px", background: "rgba(16,185,129,0.022)" }}>
-                  <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.24em", color: "rgba(52,211,153,0.55)", marginBottom: 20 }}>Scale</div>
-                  <div style={{ display: "flex", flexDirection: "column" as const, gap: 18 }}>
-                    <CustomFieldInline label="ROI threshold" value={customValues.scaleRoi} unit="%" labelColor="rgba(52,211,153,0.45)" borderColor="rgba(52,211,153,0.18)" min={1} max={500} onChange={v => setCustomValues(prev => ({ ...prev, scaleRoi: v }))} />
-                    <CustomFieldInline label="Bid increment" value={customValues.scaleInc} unit="%" labelColor="rgba(52,211,153,0.45)" borderColor="rgba(52,211,153,0.18)" min={1} max={200} onChange={v => setCustomValues(prev => ({ ...prev, scaleInc: v }))} />
-                  </div>
-                </div>
-              </div>
-              <button onClick={() => setShowCustomAdv(v => !v)} style={{ width: "100%", padding: "13px 28px", borderTop: `1px solid ${C(0.07)}`, background: showCustomAdv ? "rgba(139,92,246,0.07)" : "rgba(255,255,255,0.025)", border: "none", borderRadius: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                  <motion.div animate={{ rotate: showCustomAdv ? 180 : 0 }} transition={{ duration: 0.22, ease: EASE }}><ChevronDown size={14} color={showCustomAdv ? "rgba(196,181,253,0.9)" : C(0.45)} /></motion.div>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: showCustomAdv ? "rgba(196,181,253,0.80)" : C(0.50) }}>Advanced settings</span>
-                  <span style={{ fontSize: 11, color: C(0.25) }}>— timings, cooldowns, daily limits</span>
-                </div>
-                <span style={{ fontSize: 10, fontWeight: 600, color: C(0.22), textTransform: "uppercase" as const, letterSpacing: "0.14em" }}>{showCustomAdv ? "Collapse" : "8 fields"}</span>
-              </button>
-              <AnimatePresence>
-                {showCustomAdv && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: EASE }} style={{ overflow: "hidden" }}>
-                    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr" }}>
-                      <div style={{ padding: "20px 28px 24px", borderRight: isMobile ? "none" : `1px solid ${C(0.06)}`, background: "rgba(244,63,94,0.05)", borderTop: "2px solid rgba(248,113,113,0.25)" }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.20em", textTransform: "uppercase" as const, color: "rgba(248,113,113,0.50)", marginBottom: 18 }}>Kill — timings</div>
-                        <div style={{ display: "flex", flexDirection: "column" as const, gap: 20 }}>
-                          <CustomFieldInline label="Hold" value={customValues.killHold} unit="min" labelColor="rgba(248,113,113,0.55)" borderColor="rgba(248,113,113,0.28)" min={1} max={360} onChange={v => setCustomValues(prev => ({ ...prev, killHold: v }))} />
-                          <CustomFieldInline label="Cooldown" value={customValues.killCd} unit="h" labelColor="rgba(248,113,113,0.55)" borderColor="rgba(248,113,113,0.28)" min={0} max={168} onChange={v => setCustomValues(prev => ({ ...prev, killCd: v }))} />
-                          <CustomFieldInline label="Max / day" value={customValues.maxKills} unit="" labelColor="rgba(248,113,113,0.55)" borderColor="rgba(248,113,113,0.28)" min={1} max={100} onChange={v => setCustomValues(prev => ({ ...prev, maxKills: v }))} />
-                        </div>
-                      </div>
-                      <div style={{ padding: "20px 28px 24px", borderRight: isMobile ? "none" : `1px solid ${C(0.06)}`, background: C(0.03), borderTop: `2px solid ${C(0.10)}` }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.20em", textTransform: "uppercase" as const, color: C(0.30), marginBottom: 18 }}>Safety</div>
-                        <div style={{ display: "flex", flexDirection: "column" as const, gap: 20 }}>
-                          <CustomFieldInline label="Min spend" value={customValues.minSpend} unit="€" unitBefore labelColor={C(0.45)} borderColor={C(0.18)} min={0} max={9999} onChange={v => setCustomValues(prev => ({ ...prev, minSpend: v }))} />
-                          <CustomFieldInline label="Min conv." value={customValues.minConv} unit="" labelColor={C(0.45)} borderColor={C(0.18)} min={0} max={999} onChange={v => setCustomValues(prev => ({ ...prev, minConv: v }))} />
-                        </div>
-                      </div>
-                      <div style={{ padding: "20px 28px 24px", background: "rgba(16,185,129,0.05)", borderTop: "2px solid rgba(52,211,153,0.22)" }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.20em", textTransform: "uppercase" as const, color: "rgba(52,211,153,0.50)", marginBottom: 18 }}>Scale — timings</div>
-                        <div style={{ display: "flex", flexDirection: "column" as const, gap: 20 }}>
-                          <CustomFieldInline label="Hold" value={customValues.scaleHold} unit="min" labelColor="rgba(52,211,153,0.55)" borderColor="rgba(52,211,153,0.25)" min={1} max={360} onChange={v => setCustomValues(prev => ({ ...prev, scaleHold: v }))} />
-                          <CustomFieldInline label="Cooldown" value={customValues.scaleCd} unit="h" labelColor="rgba(52,211,153,0.55)" borderColor="rgba(52,211,153,0.25)" min={0} max={168} onChange={v => setCustomValues(prev => ({ ...prev, scaleCd: v }))} />
-                          <CustomFieldInline label="Max / day" value={customValues.maxScales} unit="" labelColor="rgba(52,211,153,0.55)" borderColor="rgba(52,211,153,0.25)" min={1} max={100} onChange={v => setCustomValues(prev => ({ ...prev, maxScales: v }))} />
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}
+              transition={{ duration: 0.22 }}
+              className={`hpr-toast ${toast.ok ? "ok" : "err"}`}
+            >
+              {toast.msg}
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* 5. Safety controls */}
-        <motion.div {...s(4)}>
-          <div style={{ borderRadius: 16, border: `1px solid ${LINE}`, overflow: "hidden", background: "rgba(255,255,255,0.015)" }}>
-            <div style={{ padding: "10px 16px", borderBottom: `1px solid ${LINE}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <ColLabel>Active guardrails</ColLabel>
-              <span style={{ fontSize: 11, color: C(0.28) }}>The engine cannot exceed these limits</span>
-            </div>
-            <div style={{ padding: "12px 14px", display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, 1fr)", gap: 7 }}>
-              {safetyRows.map(([lbl, val]) => (
-                <motion.div key={`${lbl}-${key}`} {...s(0)} style={{ borderRadius: 10, border: `1px solid ${LINE}`, background: "rgba(0,0,0,0.10)", padding: "9px 12px", display: "flex", flexDirection: "column" as const, gap: 3 }}>
-                  <div style={{ fontSize: 11, color: C(0.34), lineHeight: 1.4 }}>{lbl}</div>
-                  <div style={{ fontSize: 18, fontWeight: 300, letterSpacing: "-0.03em", color: C(0.90) }}>{val}</div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* 6. Preview */}
-        <motion.div key={`preview-${engineMode}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: EASE }} style={{ borderRadius: 18, border: engineMode === "automatic" ? "1px solid rgba(52,211,153,0.12)" : "1px solid rgba(139,92,246,0.12)", background: engineMode === "automatic" ? "rgba(16,185,129,0.025)" : "rgba(139,92,246,0.025)", overflow: "hidden" }}>
-          <div style={{ padding: "12px 20px", borderBottom: `1px solid ${C(0.05)}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <ColLabel style={{ color: engineMode === "automatic" ? "rgba(167,243,208,0.55)" : "rgba(196,181,253,0.55)" }}>{engineMode === "automatic" ? "What the engine will execute" : "What the engine would suggest"}</ColLabel>
-            <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" as const, color: engineMode === "automatic" ? "rgba(167,243,208,0.40)" : "rgba(196,181,253,0.40)" }}>{engineMode === "automatic" ? "Live execution" : "Simulation · No action"}</span>
-          </div>
-          <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column" as const, gap: 8 }}>
-            {[
-              { tone: TONE.rose,    text: engineMode === "automatic" ? <>If ROI stays below <strong style={{ color: TONE.rose.text }}>{p.kill}%</strong> for <strong style={{ color: C(0.88) }}>{p.killHold} min</strong>, the engine will <strong style={{ color: C(0.92) }}>pause the campaign</strong>.</> : <>If ROI stays below <strong style={{ color: TONE.rose.text }}>{p.kill}%</strong> for <strong style={{ color: C(0.88) }}>{p.killHold} min</strong>, the engine <strong style={{ color: C(0.92) }}>suggests pausing</strong>. <span style={{ color: C(0.36) }}>No automatic action.</span></> },
-              { tone: TONE.amber,   text: <>If ROI is between <strong style={{ color: TONE.amber.text }}>{p.watchLow}%</strong> and <strong style={{ color: TONE.amber.text }}>0%</strong>, the engine <strong style={{ color: C(0.92) }}>fires an alert</strong> for review. <span style={{ color: C(0.36) }}>Signal only, in both modes.</span></> },
-              { tone: TONE.emerald, text: engineMode === "automatic" ? <>If ROI exceeds <strong style={{ color: TONE.emerald.text }}>+{p.scaleRoi}%</strong> and spend {'>'} <strong style={{ color: C(0.88) }}>€{p.minSpend * 2.5}</strong>, the engine will <strong style={{ color: C(0.92) }}>raise the bid by +{p.scaleInc}%</strong>.</> : <>If ROI exceeds <strong style={{ color: TONE.emerald.text }}>+{p.scaleRoi}%</strong>, the engine <strong style={{ color: C(0.92) }}>suggests raising the bid by +{p.scaleInc}%</strong>. <span style={{ color: C(0.36) }}>No automatic action.</span></> },
-            ].map((row, i) => (
-              <motion.div key={`preview-${i}-${key}-${engineMode}`} {...s(i)} style={{ borderRadius: 11, border: row.tone.border, background: row.tone.bg, padding: "11px 14px", fontSize: 13, lineHeight: 1.75, color: C(0.72) }}>
-                {row.text}
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* 7. Run scan */}
-        <motion.div {...s(5)}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 20px", borderRadius: 14, border: `1px solid ${LINE}`, background: "rgba(255,255,255,0.02)" }}>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: C(0.75), marginBottom: 3 }}>Run a manual scan</div>
-              <div style={{ fontSize: 12, color: C(0.35) }}>Forces the engine to analyze all your campaigns now, without waiting for the next automatic cycle.</div>
-            </div>
-            <button onClick={handleRunScan} disabled={scanning} style={{ height: 40, padding: "0 16px", borderRadius: 12, border: scanError ? "1px solid rgba(251,113,133,0.30)" : scanResult ? "1px solid rgba(52,211,153,0.30)" : `1px solid ${LINE}`, background: scanError ? "rgba(244,63,94,0.08)" : scanResult ? "rgba(16,185,129,0.10)" : "rgba(255,255,255,0.04)", color: scanError ? "#fca5a5" : scanResult ? "rgba(167,243,208,0.95)" : C(0.55), fontSize: 12, fontWeight: 600, cursor: scanning ? "default" : "pointer", display: "flex", alignItems: "center", gap: 7, opacity: scanning ? 0.6 : 1, whiteSpace: "nowrap" as const, flexShrink: 0 }}>
-              {scanError ? <><AlertCircle size={13} />Error</> : scanning ? <><motion.div animate={{ rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }} style={{ display: "flex" }}><RefreshCw size={13} /></motion.div>Scanning…</> : scanResult ? <><CheckCircle2 size={13} />{scanResult.checked} checked · {scanResult.killed} actioned</> : <><Play size={11} />{engineMode === "automatic" ? "Run scan" : "Preview"}</>}
-            </button>
-          </div>
-        </motion.div>
-
-        <RecentActions />
-        <EmergencyStop />
+        {level === 1 && <Level1 />}
+        {level === 2 && <Level2 />}
+        {level === 3 && <Level3 />}
       </div>
-    );
-  }
+    </RulesContext.Provider>
+  );
+}
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // ── RENDER ────────────────────────────────────────────────────────────────
-  // ─────────────────────────────────────────────────────────────────────────
-  const isLoading = hasRevenue === null;
+// ─── LEVEL 1 · PROTECTION ───────────────────────────────────────────────────
 
+function Level1() {
+  const { saving, save } = useRules();
   return (
-    <div style={{ padding: isMobile ? "16px 12px 80px" : "28px 28px 64px", maxWidth: 1500, margin: "0 auto" }}>
+    <section className="hpr lvl-1">
+      <div className="hpr-h1-wrap">
+        <div>
+          <div className="hpr-h1-meta">⌬ Decision rules · Level 1</div>
+          <h1 className="hpr-h1">Protection <em>mode.</em></h1>
+          <p className="hpr-h1-sub">— No revenue signal connected. The engine protects your budget — nothing more, nothing less.</p>
+        </div>
+        <div className="hpr-actions">
+          <span className="hpr-mode-pill l1">Protection only</span>
+          <button onClick={save} disabled={saving} className="hpf-btn-primary">
+            {saving ? "Saving…" : "⌑ Save"}
+          </button>
+        </div>
+      </div>
 
-      {/* Mode transition overlay */}
-      {mounted && createPortal(
-        <AnimatePresence>
-          {overlayVisible && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-              <div style={{ position: "absolute", inset: 0, backdropFilter: "blur(4px)", background: "rgba(4,5,10,0.52)" }} />
-              <motion.div initial={{ opacity: 0, scale: 0.96, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: -8 }} transition={{ duration: 0.22, ease: EASE }}
-                style={{ position: "relative", borderRadius: 32, border: overlayMode === "automatic" ? "1px solid rgba(52,211,153,0.22)" : "1px solid rgba(139,92,246,0.24)", background: "linear-gradient(180deg,rgba(13,15,24,0.96),rgba(8,10,17,0.96))", padding: isMobile ? "24px 20px" : "44px 64px", textAlign: "center", backdropFilter: "blur(32px)", boxShadow: "0 40px 100px rgba(0,0,0,0.65)", minWidth: isMobile ? "calc(100vw - 32px)" : 460 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.28em", marginBottom: 18, color: overlayMode === "automatic" ? "rgba(110,231,183,0.60)" : "rgba(167,139,250,0.60)" }}>Engine mode</div>
-                <div style={{ fontSize: isMobile ? 36 : 56, fontWeight: 200, letterSpacing: "-0.07em", lineHeight: 1, color: overlayMode === "automatic" ? "rgba(167,243,208,0.96)" : "rgba(196,181,253,0.96)" }}>{overlayMode === "automatic" ? "Automatic" : "Suggestions"}</div>
-                <div style={{ marginTop: 16, fontSize: 14, color: C(0.40) }}>{overlayMode === "automatic" ? "The engine acts on its own" : "The engine suggests only"}</div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+      {/* Active mode banner */}
+      <div className="hpr-banner l1">
+        <div className="hpr-banner-tag">⌬ Active mode</div>
+        <div className="hpr-banner-title">Budget <em>protection.</em></div>
+        <div className="hpr-banner-sub">— Without a revenue signal, the engine can&apos;t measure profitability. It watches your spend, and pauses campaigns that exceed the cap you&apos;ve set. <em>Safe by default.</em></div>
 
-      <motion.div {...s(0)} style={{ borderRadius: 28, border: `1px solid ${C(0.08)}`, overflow: "hidden", background: "linear-gradient(180deg,rgba(11,12,18,0.98),rgba(7,8,12,0.99))", boxShadow: "0 32px 100px rgba(0,0,0,0.38)" }}>
+        <div className="hpr-engine-progression">
+          <ProgressionStep n="01." name="Spend protection" desc="Pause if spend > cap" status="active" tone="l1" />
+          <ProgressionStep n="02." name="Loss prevention" desc="Kill if ROI < threshold" status="locked" />
+          <ProgressionStep n="03." name="Auto-scaling" desc="Scale if ROI > threshold" status="locked" />
+        </div>
+      </div>
 
-        {/* Header */}
-        <div style={{ padding: "28px 32px", borderBottom: `1px solid ${C(0.06)}`, background: "radial-gradient(circle at 16% 0%,rgba(99,102,241,0.08),transparent 28%),radial-gradient(circle at 84% 0%,rgba(16,185,129,0.06),transparent 22%)", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: isMobile ? 8 : 24, flexWrap: "wrap" }}>
-          <div>
-            <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.22em", color: C(0.22) }}>Decision rules</div>
-            <h1 style={{ margin: "10px 0 4px", fontSize: isMobile ? 22 : 32, fontWeight: 300, letterSpacing: "-0.05em", lineHeight: 1.15, color: C(0.92) }}>
-              {isLoading ? "Loading…" : hasRevenue ? "Profit engine" : "Protection mode"}
-            </h1>
-            <p style={{ margin: 0, fontSize: 13, color: C(0.38) }}>
-              {isLoading ? "" : hasRevenue
-                ? "Revenue signal connected — Kill, Watch and Scale are active."
-                : "No revenue signal — budget protection only."}
-            </p>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            {!isLoading && (
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 99, border: hasRevenue ? "1px solid rgba(52,211,153,0.25)" : "1px solid rgba(251,191,36,0.25)", background: hasRevenue ? "rgba(52,211,153,0.08)" : "rgba(251,191,36,0.08)" }}>
-                <span style={{ width: 6, height: 6, borderRadius: "50%", background: hasRevenue ? "#6ee7b7" : "#fbbf24", flexShrink: 0 }} />
-                <span style={{ fontSize: 11, fontWeight: 600, color: hasRevenue ? "rgba(167,243,208,0.85)" : "rgba(253,230,138,0.85)", whiteSpace: "nowrap" as const }}>
-                  {hasRevenue ? "Revenue connected" : "Protection only"}
-                </span>
+      {/* Configuration */}
+      <div className="hpr-cfg">
+        <div className="hpr-cfg-tag">Configuration · Level 1</div>
+        <h2 className="hpr-cfg-h">Set your <em>spend cap.</em></h2>
+        <p className="hpr-cfg-sub">— The engine pauses any campaign whose spend exceeds your cap. Simple, blunt, effective. <em>Adjust the value below.</em></p>
+
+        <div className="hpr-cfg-grid">
+          <CfgCard tone="protect" full
+            label="Max spend per campaign"
+            title="Pause if spend exceeds the cap."
+            desc="Any campaign that crosses this threshold gets paused immediately. Useful when you don't have conversion data yet but want to limit exposure.">
+            <div className="hpr-input-row">
+              <div className="hpr-input-wrap">
+                <span className="hpr-prefix">€</span>
+                <input className="hpr-input lg" defaultValue="40" />
+                <span className="hpr-suffix">/ campaign</span>
               </div>
-            )}
-            <SaveBtn />
+              <span className="hpr-help">Per-campaign · resets every 24h</span>
+            </div>
+          </CfgCard>
+
+          <CfgCard tone="scale"
+            label="Engine active"
+            title="Monitoring spend right now."
+            desc="When toggled off, the engine stops watching. Campaigns continue running but no auto-action will be taken.">
+            <Toggle on label="Enabled" />
+          </CfgCard>
+
+          <CfgCard tone="protect"
+            label="Restrict active hours"
+            title="Engine runs 24/7 by default."
+            desc="Optionally limit when the engine is allowed to act. Useful if you want manual control during work hours.">
+            <Toggle label="Disabled (24/7)" />
+          </CfgCard>
+        </div>
+      </div>
+
+      {/* Connect signal CTA */}
+      <div className="hpr-unlock">
+        <div className="hpr-unlock-head">
+          <div>
+            <div className="hpr-unlock-tag">— Unlock the full engine</div>
+            <div className="hpr-unlock-title">Connect a <em>revenue signal.</em></div>
+            <p className="hpr-unlock-sub">Once the engine knows what you earn per campaign, it can pause losers, watch stagnant ones, and scale winners — using real ROI, not just spend.</p>
+          </div>
+          <div className="hpr-unlock-badge">Kill · Watch · Scale unlocked</div>
+        </div>
+        <div className="hpr-unlock-options">
+          <UnlockOption icon="📡" name="Direct postback" desc="Using Binom, RedTrack, ClickFlare or another tracker? Set up your postback URL in Settings — conversions flow in automatically." cta="Set up postback" href="/dashboard/settings?tab=postbacks" />
+          <UnlockOption icon="V" name="Voluum" desc="Already using Voluum? Connect your account — Helmperf pulls your conversion data directly via API." cta="Connect Voluum" href="/dashboard/settings?tab=connections" />
+          <UnlockOption icon="B" name="Bemob" desc="Already using Bemob? Same deal — connect once, your conversions feed the engine automatically." cta="Connect Bemob" href="/dashboard/settings?tab=connections" />
+        </div>
+      </div>
+
+      <div className="hpf-footer">
+        <p>— Level 1 · Protection only · the safety net.</p>
+      </div>
+    </section>
+  );
+}
+
+// ─── LEVEL 2 · PERFORMANCE ──────────────────────────────────────────────────
+
+function Level2() {
+  const { rules, setRules, saving, save } = useRules();
+  return (
+    <section className="hpr lvl-2">
+      <div className="hpr-h1-wrap">
+        <div>
+          <div className="hpr-h1-meta">⌬ Decision rules · Level 2</div>
+          <h1 className="hpr-h1">Performance <em>mode.</em></h1>
+          <p className="hpr-h1-sub">— Revenue signal connected. The engine now measures real ROI and acts on losers, drift, and winners alike.</p>
+        </div>
+        <div className="hpr-actions">
+          <span className="hpr-mode-pill l2">Kill · Watch · Scale active</span>
+          <button onClick={save} disabled={saving} className="hpf-btn-primary">
+            {saving ? "Saving…" : "⌑ Save"}
+          </button>
+        </div>
+      </div>
+
+      <div className="hpr-banner l2">
+        <div className="hpr-banner-tag">⌬ Active mode · revenue signal connected</div>
+        <div className="hpr-banner-title">Performance <em>decisions.</em></div>
+        <div className="hpr-banner-sub">— Tracker is feeding conversion data. The engine now reads ROI, kills losers, watches drift, and scales winners — <em>safety always on.</em></div>
+        <div className="hpr-engine-progression">
+          <ProgressionStep n="01." name="Spend protection" desc="Hard cap · always on" status="active" tone="l2" />
+          <ProgressionStep n="02." name="Loss prevention" desc="Kill · Watch · ROI-based" status="active" tone="l2" />
+          <ProgressionStep n="03." name="Auto-scaling" desc="Scale winners progressively" status="active" tone="l2" />
+        </div>
+      </div>
+
+      {/* Financial summary */}
+      <div className="hpr-fin-summary">
+        <FinCard tone="saved" label="↓ Saved" value="—" sub="— prevented losses · last 30 days" />
+        <FinCard tone="gained" label="↑ Gained" value="—" sub="— extra revenue from scaling · last 30 days" />
+        <FinCard tone="actions" label="⌁ Actions" value="0" sub="— autonomous decisions · last 30 days" />
+      </div>
+
+      {/* Configuration */}
+      <div className="hpr-cfg">
+        <div className="hpr-cfg-tag">Configuration · Level 2</div>
+        <h2 className="hpr-cfg-h">Set your <em>thresholds.</em></h2>
+        <p className="hpr-cfg-sub">— Tell the engine when to kill, when to watch, when to scale. <em>The 48h grace period is always on</em> — new campaigns are never touched in their first two days.</p>
+
+        <div className="hpr-cfg-grid">
+          <CfgCard tone="kill" label="Kill threshold" title="When ROI drops below this, kill." desc="After 48h grace, if ROI stays below this threshold for 30 minutes with sufficient spend, the campaign is paused. Aggressive cuts protect your bankroll.">
+            <SliderRow
+              tone="kill" min={-50} max={-5}
+              value={rules.killRoi}
+              onChange={n => setRules({ ...rules, killRoi: n })}
+              format={n => `${n}%`}
+            />
+          </CfgCard>
+          <CfgCard tone="watch" label="Watch zone (low)" title="Drift detection band — lower bound." desc="Campaigns with ROI between this and the upper bound stay watched. Engine flags drift trends in your daily briefing without acting alone.">
+            <SliderRow
+              tone="watch" min={-30} max={0}
+              value={rules.watchLow}
+              onChange={n => setRules({ ...rules, watchLow: n })}
+              format={n => `${n}%`}
+            />
+          </CfgCard>
+          <CfgCard tone="scale" label="Scale threshold" title="When ROI clears this, scale up." desc="When a campaign sustains this ROI for the scale-hold window, the engine bumps the bid by the increment below.">
+            <SliderRow
+              tone="scale" min={5} max={100}
+              value={rules.scaleRoi}
+              onChange={n => setRules({ ...rules, scaleRoi: n })}
+              format={n => `+${n}%`}
+            />
+          </CfgCard>
+          <CfgCard tone="scale" label="Scale increment" title="How aggressively to scale." desc="Each scale action raises the bid by this percentage. Max +50% per day per campaign. Reset every midnight UTC.">
+            <div className="hpr-input-row">
+              <div className="hpr-input-wrap">
+                <span className="hpr-prefix">+</span>
+                <input
+                  className="hpr-input"
+                  type="number" min={1} max={50}
+                  value={rules.scaleIncrement}
+                  onChange={e => setRules({ ...rules, scaleIncrement: Number(e.target.value) })}
+                />
+                <span className="hpr-suffix">% per scale</span>
+              </div>
+              <span className="hpr-help">Max +50% / day · cap protected</span>
+            </div>
+          </CfgCard>
+          <CfgCard tone="protect" full label="Grace period · always on" title="New campaigns stay untouched for 48 hours." desc="A new campaign needs time to find its rhythm. The engine never kills it during the grace period, regardless of ROI. Non-negotiable safety layer.">
+            <div className="hpr-input-row">
+              <div className="hpr-input-wrap">
+                <input className="hpr-input" defaultValue="48" disabled />
+                <span className="hpr-suffix">hours · locked</span>
+              </div>
+              <span className="hpr-help">Hard-coded by Helmperf · cannot be lowered</span>
+            </div>
+          </CfgCard>
+          <CfgCard tone="scale" label="Email notifications" title="Daily 9am briefing." desc="Get a summary email every morning with what the engine did overnight, decisions needed, money saved and gained.">
+            <Toggle on label="Enabled" tone="scale" />
+          </CfgCard>
+          <CfgCard tone="protect" label="Slack alerts" title="Real-time critical events." desc="Get notified instantly when the engine kills, scales, or detects an anomaly. Available on Pro plan." badge="PRO">
+            <Toggle disabled label="Upgrade to enable" />
+          </CfgCard>
+        </div>
+      </div>
+
+      {/* Pro upgrade CTA */}
+      <div className="hpr-upgrade">
+        <div className="hpr-upgrade-info">
+          <div className="hpr-upgrade-icon">⚡</div>
+          <div>
+            <div className="hpr-upgrade-title">Pro adds webhooks, Slack alerts, and 15-min scans.</div>
+            <div className="hpr-upgrade-sub">Reaction time under 10 seconds · unlimited rules · all 5 networks</div>
           </div>
         </div>
-
-        {/* Body */}
-        <div style={{ padding: "24px 32px 32px" }}>
-          {isLoading ? (
-            <div style={{ padding: "60px 0", textAlign: "center", fontSize: 13, color: C(0.30) }}>Loading…</div>
-          ) : hasRevenue ? (
-            <ProfitEngineMode />
-          ) : (
-            <ProtectionMode />
-          )}
+        <div className="hpr-upgrade-cta">
+          <span className="hpr-upgrade-price"><strong>€99</strong>/mo annual</span>
+          <Link href="/dashboard/settings?tab=plan" className="hpr-upgrade-btn">Compare plans →</Link>
         </div>
-      </motion.div>
+      </div>
+
+      <div className="hpf-footer">
+        <p>— Level 2 · Performance · Solo plan with revenue signal connected.</p>
+      </div>
+    </section>
+  );
+}
+
+// ─── LEVEL 3 · AUTOPILOT ────────────────────────────────────────────────────
+
+function Level3() {
+  const { rules, setRules, saving, save } = useRules();
+  return (
+    <section className="hpr lvl-3">
+      <div className="hpr-h1-wrap">
+        <div>
+          <div className="hpr-h1-meta">⌬ Decision rules · Level 3 · Pro</div>
+          <h1 className="hpr-h1">Autopilot <em>mode.</em></h1>
+          <p className="hpr-h1-sub">— Webhooks active. Slack connected. Reaction time under 10 seconds.</p>
+        </div>
+        <div className="hpr-actions">
+          <span className="hpr-mode-pill l3">Full autopilot · live</span>
+          <button onClick={save} disabled={saving} className="hpf-btn-primary">
+            {saving ? "Saving…" : "⌑ Save"}
+          </button>
+        </div>
+      </div>
+
+      <div className="hpr-banner l3">
+        <div className="hpr-banner-tag">⌬ Active mode · webhooks live · scan 15 min</div>
+        <div className="hpr-banner-title">Full <em>autopilot.</em></div>
+        <div className="hpr-banner-sub">— Postback fires → engine re-evaluates in <em>&lt; 10 seconds.</em> Critical actions push to Slack. <em>You sleep. The engine doesn&apos;t.</em></div>
+
+        <div className="hpr-webhook-status">
+          <span className="hpr-webhook-dot" />
+          <span className="hpr-webhook-text">Webhooks live · last fire <strong>—</strong> · 0 events / 24h</span>
+          <Link href="/dashboard/settings?tab=postbacks" className="hpr-webhook-link">Manage in Settings ↗</Link>
+        </div>
+
+        <div className="hpr-engine-progression">
+          <ProgressionStep n="01." name="Spend protection" desc="Hard cap · always on" status="active" tone="l3" />
+          <ProgressionStep n="02." name="Loss prevention" desc="Kill · Watch · ROI-based" status="active" tone="l3" />
+          <ProgressionStep n="03." name="Auto-scaling" desc="Scale + webhook reaction" status="active" tone="l3" />
+        </div>
+      </div>
+
+      <div className="hpr-fin-summary">
+        <FinCard tone="saved" label="↓ Saved" value="—" sub="— prevented losses · last 30 days" />
+        <FinCard tone="gained" label="↑ Gained" value="—" sub="— extra revenue · webhooks reaction time matters" />
+        <FinCard tone="actions" label="⌁ Actions" value="0" sub="— autonomous decisions · 8 sec avg reaction" />
+      </div>
+
+      <div className="hpr-cfg">
+        <div className="hpr-cfg-tag">Configuration · Level 3 · all unlocked</div>
+        <h2 className="hpr-cfg-h">Fine-grain <em>everything.</em></h2>
+        <p className="hpr-cfg-sub">— All thresholds, all reaction speeds, all alerting channels. <em>Pro plan: unlimited rules per workspace.</em></p>
+
+        <div className="hpr-cfg-grid">
+          <CfgCard tone="kill" label="Kill threshold" title="Hyper-reactive cut." desc="With webhooks, the engine can kill within seconds of a bad postback.">
+            <SliderRow
+              tone="kill" min={-50} max={-5}
+              value={rules.killRoi}
+              onChange={n => setRules({ ...rules, killRoi: n })}
+              format={n => `${n}%`}
+            />
+          </CfgCard>
+          <CfgCard tone="scale" label="Scale threshold" title="React on the upside, instantly." desc="Webhooks let you catch winners the moment they prove themselves.">
+            <SliderRow
+              tone="scale" min={5} max={100}
+              value={rules.scaleRoi}
+              onChange={n => setRules({ ...rules, scaleRoi: n })}
+              format={n => `+${n}%`}
+            />
+          </CfgCard>
+          <CfgCard tone="scale" label="Scan frequency" title="Every 15 minutes (Pro tier)." desc="Even without webhook fires, the engine pulls fresh stats every 15 minutes. Twice as fast as Solo, four times Free.">
+            <div className="hpr-input-row">
+              <div className="hpr-input-wrap">
+                <input className="hpr-input" defaultValue="15" />
+                <span className="hpr-suffix">min · Pro tier</span>
+              </div>
+            </div>
+          </CfgCard>
+          <CfgCard tone="scale" label="Webhook reaction" title="Postback → decision in seconds." desc="Conversions arriving via postback trigger immediate engine re-evaluation. Reaction time can drop to under 10 seconds.">
+            <Toggle on label="Live · 8s avg" tone="scale" />
+          </CfgCard>
+          <CfgCard tone="scale" label="Slack alerts" title="Critical events to your channel." desc="Mass kills, anomalies, network outages, and big wins push to your Slack.">
+            <Toggle on label="#helmperf-engine" tone="scale" />
+          </CfgCard>
+          <CfgCard tone="scale" label="Email briefing" title="Daily 9am summary." desc="Your morning report — actions taken, decisions needed, top performers, money saved/gained.">
+            <Toggle on label="Enabled" tone="scale" />
+          </CfgCard>
+        </div>
+      </div>
+
+      <div className="hpf-footer">
+        <p>— Level 3 · Autopilot · Pro plan · the engine never sleeps.</p>
+      </div>
+    </section>
+  );
+}
+
+// ─── Sub-components ────────────────────────────────────────────────────────
+
+function ProgressionStep({ n, name, desc, status, tone }: {
+  n: string; name: string; desc: string;
+  status: "active" | "locked";
+  tone?: "l1" | "l2" | "l3";
+}) {
+  return (
+    <div className={`hpr-step ${status === "active" ? `active ${tone}` : "locked"}`}>
+      <div className="hpr-step-n">{n}</div>
+      <div className="hpr-step-info">
+        <div className="hpr-step-name">{name}</div>
+        <div className="hpr-step-desc">{desc}</div>
+      </div>
+      <div className="hpr-step-status">{status === "active" ? "Active" : "Locked"}</div>
     </div>
   );
 }
+
+function CfgCard({ tone, full, label, title, desc, badge, children }: {
+  tone: "kill" | "watch" | "scale" | "protect";
+  full?: boolean; label: string; title: string; desc: string; badge?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`hpr-cfg-card ${tone} ${full ? "full" : ""}`}>
+      <div className="hpr-cfg-card-label">
+        <span className="hpr-cfg-card-ico" />
+        {label}
+        {badge && <span className="hpr-cfg-card-badge">{badge}</span>}
+      </div>
+      <div className="hpr-cfg-card-h">{title}</div>
+      <div className="hpr-cfg-card-d">{desc}</div>
+      {children}
+    </div>
+  );
+}
+
+function Toggle({ on, label, tone, disabled }: {
+  on?: boolean; label: string; tone?: "scale"; disabled?: boolean;
+}) {
+  return (
+    <div className={`hpr-toggle ${on ? "on" : ""} ${tone ?? ""}`} aria-disabled={disabled}>
+      <div className="hpr-toggle-track"><div className="hpr-toggle-knob" /></div>
+      <span className="hpr-toggle-label">{label}</span>
+    </div>
+  );
+}
+
+function SliderRow({
+  tone, value, min, max, onChange, format,
+}: {
+  tone: "kill" | "watch" | "scale";
+  value: number; min: number; max: number;
+  onChange: (n: number) => void;
+  format: (n: number) => string;
+}) {
+  const pct = ((value - min) / (max - min)) * 100;
+  return (
+    <div className={`hpr-slider ${tone}`}>
+      <div className="hpr-slider-track">
+        <div className="hpr-slider-fill" style={{ width: `${pct}%` }} />
+        <div className="hpr-slider-knob" style={{ left: `${pct}%` }} />
+        <input
+          type="range"
+          min={min} max={max} step={1}
+          value={value}
+          onChange={e => onChange(Number(e.target.value))}
+          className="hpr-slider-input"
+          aria-label={`${tone} threshold`}
+        />
+      </div>
+      <div className="hpr-slider-val">{format(value)}</div>
+    </div>
+  );
+}
+
+function FinCard({ tone, label, value, sub }: {
+  tone: "saved" | "gained" | "actions";
+  label: string; value: string; sub: string;
+}) {
+  return (
+    <div className={`hpr-fin-card ${tone}`}>
+      <div className="hpr-fin-l">{label}</div>
+      <div className="hpr-fin-v">{value}</div>
+      <div className="hpr-fin-s">{sub}</div>
+    </div>
+  );
+}
+
+function UnlockOption({ icon, name, desc, cta, href }: {
+  icon: string; name: string; desc: string; cta: string; href: string;
+}) {
+  return (
+    <Link href={href} className="hpr-unlock-card">
+      <div className="hpr-unlock-card-h">
+        <div className="hpr-unlock-card-icon">{icon}</div>
+        <div className="hpr-unlock-card-name">{name}</div>
+      </div>
+      <div className="hpr-unlock-card-desc">{desc}</div>
+      <button className="hpr-unlock-card-btn">{cta} ↗</button>
+    </Link>
+  );
+}
+
+// ─── Styles ────────────────────────────────────────────────────────────────
+
+const styles = `
+.hpr { padding-top: 0; }
+.hpr-h1-wrap { padding: 44px 48px 32px; display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; flex-wrap: wrap; }
+.hpr-h1-meta {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.18em;
+  margin-bottom: 12px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.lvl-1 .hpr-h1-meta { color: var(--hp-watch, #D9AB6F); }
+.lvl-2 .hpr-h1-meta { color: var(--hp-c-analytics, #B89DD9); }
+.lvl-3 .hpr-h1-meta { color: var(--hp-sage-bright, #8FA88F); }
+
+.hpr-h1 {
+  font-family: 'Fraunces', serif;
+  font-weight: 300; font-size: clamp(40px, 5.5vw, 72px);
+  line-height: 0.95; letter-spacing: -0.035em;
+  color: var(--hp-bone, #E8E5DC);
+  margin: 0;
+}
+.hpr-h1 em { font-family: 'Newsreader', serif; font-style: italic; }
+.lvl-1 .hpr-h1 em { color: var(--hp-watch, #D9AB6F); }
+.lvl-2 .hpr-h1 em { color: var(--hp-c-analytics, #B89DD9); }
+.lvl-3 .hpr-h1 em { color: var(--hp-sage-pale, #C6D2BE); }
+
+.hpr-h1-sub {
+  font-family: 'Newsreader', serif; font-style: italic; font-weight: 300;
+  font-size: 15px; color: var(--hp-bone-soft, #B5B2A7);
+  margin: 12px 0 0 0; max-width: 520px; line-height: 1.55;
+}
+
+.hpr-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.hpr-mode-pill {
+  padding: 8px 15px; border-radius: 100px;
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.hpr-mode-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+.hpr-mode-pill.l1 { background: var(--hp-watch-bg, rgba(217,171,111,.12)); border: 1px solid rgba(217,171,111,0.3); color: var(--hp-watch, #D9AB6F); }
+.hpr-mode-pill.l1::before { background: var(--hp-watch, #D9AB6F); }
+.hpr-mode-pill.l2 { background: var(--hp-c-analytics-bg, rgba(184,157,217,.12)); border: 1px solid rgba(184,157,217,0.3); color: var(--hp-c-analytics, #B89DD9); }
+.hpr-mode-pill.l2::before { background: var(--hp-c-analytics, #B89DD9); }
+.hpr-mode-pill.l3 { background: var(--hp-sage-bg, rgba(143,168,143,.08)); border: 1px solid rgba(143,168,143,0.3); color: var(--hp-sage-bright, #8FA88F); }
+.hpr-mode-pill.l3::before { background: var(--hp-sage-bright, #8FA88F); box-shadow: 0 0 6px rgba(143,168,143,.3); animation: hpr-pulse 2s infinite; }
+@keyframes hpr-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.hpr-banner {
+  margin: 0 48px 22px; border-radius: 18px; padding: 30px 34px;
+  position: relative; overflow: hidden;
+}
+.hpr-banner.l1 { background: linear-gradient(135deg, var(--hp-watch-bg, rgba(217,171,111,.12)), transparent 70%); border: 1px solid rgba(217,171,111,0.25); }
+.hpr-banner.l2 { background: linear-gradient(135deg, var(--hp-c-analytics-bg, rgba(184,157,217,.12)), transparent 70%); border: 1px solid rgba(184,157,217,0.25); }
+.hpr-banner.l3 { background: linear-gradient(135deg, var(--hp-sage-bg, rgba(143,168,143,.08)), transparent 70%); border: 1px solid rgba(143,168,143,0.25); }
+.hpr-banner::before {
+  position: absolute; right: -30px; top: -100px;
+  font-size: 320px; opacity: 0.05;
+  font-family: 'Fraunces', serif; line-height: 1; pointer-events: none;
+}
+.hpr-banner.l1::before { content: '◊'; color: var(--hp-watch, #D9AB6F); }
+.hpr-banner.l2::before { content: '◐'; color: var(--hp-c-analytics, #B89DD9); }
+.hpr-banner.l3::before { content: '⌬'; color: var(--hp-sage-bright, #8FA88F); }
+
+.hpr-banner-tag {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.18em;
+  margin-bottom: 10px;
+  display: inline-flex; align-items: center; gap: 8px;
+  position: relative;
+}
+.hpr-banner-tag::before { content: ''; width: 18px; height: 1px; background: currentColor; }
+.hpr-banner.l1 .hpr-banner-tag { color: var(--hp-watch, #D9AB6F); }
+.hpr-banner.l2 .hpr-banner-tag { color: var(--hp-c-analytics, #B89DD9); }
+.hpr-banner.l3 .hpr-banner-tag { color: var(--hp-sage-bright, #8FA88F); }
+
+.hpr-banner-title {
+  font-family: 'Fraunces', serif; font-weight: 300;
+  font-size: 34px; line-height: 1.05; letter-spacing: -0.025em;
+  margin-bottom: 9px; position: relative;
+}
+.hpr-banner-title em { font-family: 'Newsreader', serif; font-style: italic; }
+.hpr-banner.l1 .hpr-banner-title em { color: var(--hp-watch, #D9AB6F); }
+.hpr-banner.l2 .hpr-banner-title em { color: var(--hp-c-analytics, #B89DD9); }
+.hpr-banner.l3 .hpr-banner-title em { color: var(--hp-sage-pale, #C6D2BE); }
+
+.hpr-banner-sub {
+  font-family: 'Newsreader', serif; font-style: italic;
+  font-size: 15px; color: var(--hp-bone-soft, #B5B2A7);
+  max-width: 580px; line-height: 1.55; position: relative;
+}
+.hpr-banner-sub em { color: var(--hp-bone, #E8E5DC); }
+
+.hpr-webhook-status {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 8px;
+  background: var(--hp-bg, #0F1311);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  margin-top: 18px; flex-wrap: wrap; position: relative;
+}
+.hpr-webhook-dot {
+  width: 7px; height: 7px;
+  background: var(--hp-sage-bright, #8FA88F);
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(143,168,143,.3);
+  animation: hpr-pulse 2s infinite;
+}
+.hpr-webhook-text {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px; color: var(--hp-bone-soft, #B5B2A7);
+}
+.hpr-webhook-text strong { color: var(--hp-sage-bright, #8FA88F); font-weight: 600; }
+.hpr-webhook-link {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px; color: var(--hp-sage-bright, #8FA88F);
+  text-decoration: none; margin-left: auto;
+  padding-left: 14px; border-left: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+}
+
+.hpr-engine-progression {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 13px; margin-top: 22px; position: relative;
+}
+@media (max-width: 1100px) { .hpr-engine-progression { grid-template-columns: 1fr; } }
+
+.hpr-step {
+  background: var(--hp-bg, #0F1311);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 12px; padding: 16px 18px;
+  display: flex; align-items: center; gap: 13px;
+  transition: all 0.3s;
+}
+.hpr-step.active.l1 { border-color: var(--hp-watch, #D9AB6F); background: var(--hp-watch-bg, rgba(217,171,111,.12)); }
+.hpr-step.active.l2 { border-color: var(--hp-c-analytics, #B89DD9); background: var(--hp-c-analytics-bg, rgba(184,157,217,.12)); }
+.hpr-step.active.l3 { border-color: var(--hp-sage-bright, #8FA88F); background: var(--hp-sage-bg, rgba(143,168,143,.08)); }
+.hpr-step.locked { opacity: 0.45; }
+
+.hpr-step-n {
+  font-family: 'Fraunces', serif; font-style: italic; font-weight: 400;
+  font-size: 22px; color: var(--hp-bone-mute, #797772);
+  width: 30px; text-align: center;
+}
+.hpr-step.active.l1 .hpr-step-n { color: var(--hp-watch, #D9AB6F); }
+.hpr-step.active.l2 .hpr-step-n { color: var(--hp-c-analytics, #B89DD9); }
+.hpr-step.active.l3 .hpr-step-n { color: var(--hp-sage-bright, #8FA88F); }
+.hpr-step-info { flex: 1; min-width: 0; }
+.hpr-step-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+.hpr-step-desc { font-family: 'Geist Mono', monospace; font-size: 10px; color: var(--hp-bone-mute, #797772); }
+.hpr-step-status {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 4px 9px; border-radius: 4px; font-weight: 600; flex-shrink: 0;
+}
+.hpr-step.active.l1 .hpr-step-status { background: var(--hp-watch, #D9AB6F); color: var(--hp-bg, #0F1311); }
+.hpr-step.active.l2 .hpr-step-status { background: var(--hp-c-analytics, #B89DD9); color: var(--hp-bg, #0F1311); }
+.hpr-step.active.l3 .hpr-step-status { background: var(--hp-sage-bright, #8FA88F); color: var(--hp-bg, #0F1311); }
+.hpr-step.locked .hpr-step-status { color: var(--hp-bone-faint, #4D4C48); font-style: italic; }
+
+/* Configuration */
+.hpr-cfg {
+  margin: 0 48px 28px;
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 18px; padding: 32px 36px;
+}
+.hpr-cfg-tag {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.18em;
+  color: var(--hp-bone-mute, #797772);
+  margin-bottom: 12px; display: inline-flex; align-items: center; gap: 10px;
+}
+.hpr-cfg-tag::before { content: ''; width: 18px; height: 1px; background: currentColor; }
+.hpr-cfg-h {
+  font-family: 'Fraunces', serif; font-weight: 300;
+  font-size: 28px; line-height: 1.1; letter-spacing: -0.02em;
+  margin: 0 0 8px 0;
+}
+.hpr-cfg-h em { font-family: 'Newsreader', serif; font-style: italic; color: var(--hp-sage-pale, #C6D2BE); }
+.hpr-cfg-sub {
+  font-size: 14px; line-height: 1.65;
+  color: var(--hp-bone-soft, #B5B2A7);
+  max-width: 580px; margin: 0 0 28px 0;
+}
+.hpr-cfg-sub em { font-family: 'Newsreader', serif; font-style: italic; color: var(--hp-bone, #E8E5DC); }
+
+.hpr-cfg-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+}
+@media (max-width: 1100px) { .hpr-cfg-grid { grid-template-columns: 1fr; } }
+
+.hpr-cfg-card {
+  background: var(--hp-bg, #0F1311);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 12px; padding: 22px 24px;
+  transition: all 0.2s;
+}
+.hpr-cfg-card.full { grid-column: span 2; }
+@media (max-width: 1100px) { .hpr-cfg-card.full { grid-column: span 1; } }
+.hpr-cfg-card:hover { border-color: var(--hp-divider-strong, rgba(232,229,220,.14)); }
+
+.hpr-cfg-card-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em;
+  color: var(--hp-bone-mute, #797772);
+  margin-bottom: 6px;
+  display: flex; align-items: center; gap: 8px;
+}
+.hpr-cfg-card-ico { width: 6px; height: 6px; border-radius: 50%; }
+.hpr-cfg-card.kill .hpr-cfg-card-label { color: var(--hp-kill-light, #D88774); }
+.hpr-cfg-card.kill .hpr-cfg-card-ico { background: var(--hp-kill, #C66B57); }
+.hpr-cfg-card.watch .hpr-cfg-card-label { color: var(--hp-watch, #D9AB6F); }
+.hpr-cfg-card.watch .hpr-cfg-card-ico { background: var(--hp-watch, #D9AB6F); }
+.hpr-cfg-card.scale .hpr-cfg-card-label { color: var(--hp-scale, #88B08B); }
+.hpr-cfg-card.scale .hpr-cfg-card-ico { background: var(--hp-scale, #88B08B); }
+.hpr-cfg-card.protect .hpr-cfg-card-label { color: var(--hp-protect, #7A95A0); }
+.hpr-cfg-card.protect .hpr-cfg-card-ico { background: var(--hp-protect, #7A95A0); }
+
+.hpr-cfg-card-badge {
+  margin-left: auto;
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--hp-watch, #D9AB6F);
+  background: var(--hp-watch-bg, rgba(217,171,111,.12));
+  padding: 3px 7px; border-radius: 4px;
+}
+
+.hpr-cfg-card-h {
+  font-family: 'Fraunces', serif; font-weight: 400;
+  font-size: 18px; color: var(--hp-bone, #E8E5DC);
+  margin-bottom: 6px; letter-spacing: -0.005em;
+}
+.hpr-cfg-card-d {
+  font-size: 13px; color: var(--hp-bone-soft, #B5B2A7);
+  line-height: 1.55; margin-bottom: 18px; min-height: 60px;
+}
+.hpr-cfg-card-d em { font-family: 'Newsreader', serif; font-style: italic; color: var(--hp-bone, #E8E5DC); }
+
+/* Inputs */
+.hpr-input-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hpr-input-wrap {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider-strong, rgba(232,229,220,.14));
+  border-radius: 8px; padding: 8px 12px;
+}
+.hpr-prefix { font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--hp-bone-mute, #797772); }
+.hpr-input {
+  background: transparent; border: none;
+  color: var(--hp-bone, #E8E5DC);
+  font-family: 'Geist Mono', monospace;
+  font-size: 14px; font-weight: 500;
+  outline: none; width: 60px; text-align: right;
+}
+.hpr-input.lg { width: 90px; }
+.hpr-suffix { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--hp-bone-mute, #797772); }
+.hpr-help { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--hp-bone-mute, #797772); }
+
+/* Toggle */
+.hpr-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.hpr-toggle-track {
+  width: 36px; height: 20px;
+  background: var(--hp-bg-elev, #232827);
+  border: 1px solid var(--hp-divider-strong, rgba(232,229,220,.14));
+  border-radius: 100px; position: relative; transition: all 0.2s;
+}
+.hpr-toggle-knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px;
+  background: var(--hp-bone-soft, #B5B2A7);
+  border-radius: 50%; transition: all 0.2s;
+}
+.hpr-toggle.on .hpr-toggle-track { background: var(--hp-sage, #6B8F70); border-color: var(--hp-sage, #6B8F70); }
+.hpr-toggle.on .hpr-toggle-knob { left: 18px; background: var(--hp-bg, #0F1311); }
+.hpr-toggle.on.scale .hpr-toggle-track { background: var(--hp-scale, #88B08B); border-color: var(--hp-scale, #88B08B); }
+.hpr-toggle-label { font-size: 13px; color: var(--hp-bone-soft, #B5B2A7); }
+.hpr-toggle.on .hpr-toggle-label { color: var(--hp-bone, #E8E5DC); }
+
+/* Slider */
+.hpr-slider {
+  position: relative; height: 44px;
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 8px; padding: 8px 14px;
+  display: flex; align-items: center; gap: 14px;
+}
+.hpr-slider-track { flex: 1; height: 4px; background: var(--hp-bg-elev, #232827); border-radius: 2px; position: relative; }
+.hpr-slider-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2px; }
+.hpr-slider.kill .hpr-slider-fill { background: var(--hp-kill, #C66B57); }
+.hpr-slider.watch .hpr-slider-fill { background: var(--hp-watch, #D9AB6F); }
+.hpr-slider.scale .hpr-slider-fill { background: var(--hp-scale, #88B08B); }
+.hpr-slider-knob {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--hp-bone, #E8E5DC);
+  border: 2px solid var(--hp-bg, #0F1311);
+  pointer-events: none;
+}
+.hpr-slider-input {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  z-index: 2;
+  margin: 0;
+}
+.hpr-slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+}
+.hpr-slider-input::-moz-range-thumb {
+  width: 24px; height: 24px; border: 0; cursor: pointer;
+}
+
+.hpr-toast {
+  position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-size: 13px;
+  backdrop-filter: blur(16px);
+  font-family: 'Geist Mono', monospace;
+}
+.hpr-toast.ok {
+  background: var(--hp-scale-bg, rgba(136,176,139,.12));
+  border: 1px solid rgba(136,176,139,.28);
+  color: var(--hp-scale, #88B08B);
+}
+.hpr-toast.err {
+  background: var(--hp-kill-bg, rgba(198,107,87,.12));
+  border: 1px solid rgba(198,107,87,.28);
+  color: var(--hp-kill-light, #D88774);
+}
+.hpr-slider-val { font-family: 'Geist Mono', monospace; font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
+.hpr-slider.kill .hpr-slider-val { color: var(--hp-kill-light, #D88774); }
+.hpr-slider.watch .hpr-slider-val { color: var(--hp-watch, #D9AB6F); }
+.hpr-slider.scale .hpr-slider-val { color: var(--hp-scale, #88B08B); }
+
+/* Financial summary */
+.hpr-fin-summary {
+  margin: 0 48px 28px; display: grid;
+  grid-template-columns: repeat(3, 1fr); gap: 14px;
+}
+@media (max-width: 1100px) { .hpr-fin-summary { grid-template-columns: 1fr; } }
+
+.hpr-fin-card {
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 14px; padding: 24px 26px;
+  position: relative; overflow: hidden;
+}
+.hpr-fin-card::before {
+  content: ''; position: absolute;
+  top: -40px; right: -40px;
+  width: 120px; height: 120px;
+  border-radius: 50%; opacity: 0.18; filter: blur(16px);
+}
+.hpr-fin-card.saved::before { background: var(--hp-scale, #88B08B); }
+.hpr-fin-card.gained::before { background: var(--hp-c-analytics, #B89DD9); }
+.hpr-fin-card.actions::before { background: var(--hp-watch, #D9AB6F); }
+.hpr-fin-l {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em;
+  margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 8px; position: relative;
+}
+.hpr-fin-l::before { content: ''; width: 14px; height: 1px; background: currentColor; }
+.hpr-fin-card.saved .hpr-fin-l { color: var(--hp-scale, #88B08B); }
+.hpr-fin-card.gained .hpr-fin-l { color: var(--hp-c-analytics, #B89DD9); }
+.hpr-fin-card.actions .hpr-fin-l { color: var(--hp-watch, #D9AB6F); }
+.hpr-fin-v {
+  font-family: 'Fraunces', serif; font-weight: 300;
+  font-size: 42px; line-height: 1; letter-spacing: -0.03em;
+  margin-bottom: 6px; position: relative;
+}
+.hpr-fin-card.saved .hpr-fin-v { color: var(--hp-scale, #88B08B); }
+.hpr-fin-card.gained .hpr-fin-v { color: var(--hp-c-analytics, #B89DD9); }
+.hpr-fin-card.actions .hpr-fin-v { color: var(--hp-watch, #D9AB6F); }
+.hpr-fin-s {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px; color: var(--hp-bone-mute, #797772);
+  position: relative;
+}
+
+/* Unlock CTA */
+.hpr-unlock {
+  margin: 0 48px 28px;
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 18px; padding: 34px 38px;
+}
+.hpr-unlock-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 22px; margin-bottom: 26px; flex-wrap: wrap;
+}
+.hpr-unlock-tag {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.18em;
+  color: var(--hp-c-analytics, #B89DD9);
+  margin-bottom: 11px;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.hpr-unlock-tag::before { content: ''; width: 18px; height: 1px; background: var(--hp-c-analytics, #B89DD9); }
+.hpr-unlock-title {
+  font-family: 'Fraunces', serif; font-weight: 300;
+  font-size: 30px; line-height: 1.1; letter-spacing: -0.025em;
+  margin-bottom: 11px;
+}
+.hpr-unlock-title em { font-family: 'Newsreader', serif; font-style: italic; color: var(--hp-c-analytics, #B89DD9); }
+.hpr-unlock-sub { font-size: 14px; line-height: 1.65; color: var(--hp-bone-soft, #B5B2A7); max-width: 560px; margin: 0; }
+.hpr-unlock-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 15px; border-radius: 100px;
+  background: var(--hp-scale-bg, rgba(136,176,139,.12));
+  border: 1px solid rgba(136,176,139,0.3);
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px; color: var(--hp-scale, #88B08B);
+  flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500;
+}
+.hpr-unlock-options {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px;
+}
+@media (max-width: 1100px) { .hpr-unlock-options { grid-template-columns: 1fr; } }
+
+.hpr-unlock-card {
+  background: var(--hp-bg, #0F1311);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 14px; padding: 22px;
+  cursor: pointer; transition: all 0.3s;
+  text-decoration: none; color: inherit;
+  display: block;
+}
+.hpr-unlock-card:hover {
+  border-color: var(--hp-sage, #6B8F70);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px -8px rgba(0,0,0,0.4);
+}
+.hpr-unlock-card-h { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; }
+.hpr-unlock-card-icon {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: var(--hp-bg-elev, #232827);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: var(--hp-sage-bright, #8FA88F); flex-shrink: 0;
+}
+.hpr-unlock-card-name { font-family: 'Fraunces', serif; font-weight: 400; font-size: 17px; letter-spacing: -0.01em; }
+.hpr-unlock-card-desc { font-size: 13px; line-height: 1.6; color: var(--hp-bone-soft, #B5B2A7); margin-bottom: 16px; min-height: 62px; }
+.hpr-unlock-card-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 6px;
+  background: transparent;
+  border: 1px solid var(--hp-divider-strong, rgba(232,229,220,.14));
+  color: var(--hp-bone, #E8E5DC);
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px; font-weight: 500; cursor: pointer;
+  transition: all 0.2s;
+}
+.hpr-unlock-card:hover .hpr-unlock-card-btn { border-color: var(--hp-sage, #6B8F70); color: var(--hp-sage-bright, #8FA88F); }
+
+/* Pro upgrade CTA */
+.hpr-upgrade {
+  margin: 0 48px 28px;
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 14px; padding: 20px 26px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; flex-wrap: wrap;
+}
+.hpr-upgrade-info { flex: 1; min-width: 280px; display: flex; align-items: center; gap: 14px; }
+.hpr-upgrade-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: var(--hp-sage-bg, rgba(143,168,143,.08));
+  border: 1px solid rgba(143,168,143,0.2);
+  color: var(--hp-sage-bright, #8FA88F);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.hpr-upgrade-title { font-weight: 500; font-size: 14px; color: var(--hp-bone, #E8E5DC); margin-bottom: 2px; }
+.hpr-upgrade-sub { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--hp-bone-mute, #797772); line-height: 1.5; }
+.hpr-upgrade-cta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.hpr-upgrade-price { font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--hp-bone-soft, #B5B2A7); }
+.hpr-upgrade-price strong { color: var(--hp-bone, #E8E5DC); font-weight: 600; }
+.hpr-upgrade-btn {
+  padding: 8px 14px; border-radius: 7px;
+  background: transparent;
+  color: var(--hp-sage-bright, #8FA88F);
+  font-size: 12px; font-weight: 500;
+  border: 1px solid rgba(143,168,143,0.3);
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: all 0.2s;
+}
+.hpr-upgrade-btn:hover {
+  background: var(--hp-sage-bg, rgba(143,168,143,.08));
+  border-color: var(--hp-sage-bright, #8FA88F);
+}
+
+.hpf-btn-primary {
+  padding: 10px 18px; border-radius: 8px;
+  background: var(--hp-sage, #6B8F70);
+  border: 1px solid var(--hp-sage, #6B8F70);
+  color: var(--hp-bg, #0F1311);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all 0.2s; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.hpf-btn-primary:hover { background: var(--hp-sage-bright, #8FA88F); }
+
+.hpf-footer {
+  padding: 24px 48px 36px; text-align: center;
+  font-family: 'Newsreader', serif; font-style: italic;
+  font-size: 13px; color: var(--hp-bone-mute, #797772);
+}
+
+@media (max-width: 768px) {
+  .hpr-h1-wrap, .hpr-banner, .hpr-cfg, .hpr-unlock, .hpr-upgrade, .hpr-fin-summary, .hpf-footer {
+    padding-left: 24px; padding-right: 24px;
+    margin-left: 0; margin-right: 0;
+  }
+}
+`;

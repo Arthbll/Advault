@@ -1,5 +1,25 @@
 "use client";
 
+/**
+ * Dashboard layout — Phase 2 Helmperf identity (Forest Sage).
+ *
+ * Matches helmperf-internal-refonte-5pages.html chrome:
+ *   - Topbar with Helmperf brand (Fraunces italic sage-pale)
+ *   - Engine status pulse (sage glow with live ping)
+ *   - Centered nav-pills with sage active state
+ *   - Position dots indicator
+ *   - User pill with sage avatar
+ *   - Help button (circular ?)
+ *
+ * PRESERVES all features from previous layout:
+ *   - Auto-sync every 15 min (background cron-like)
+ *   - /api/me fetch + helmperf:profile-updated listener
+ *   - Page direction tracking for transitions
+ *   - Mobile bottom tab bar
+ *   - PostbackSafetyBanner
+ *   - Page transitions (framer-motion)
+ */
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -22,9 +42,7 @@ const NAV = [
 ];
 
 const NAV_HREFS = NAV.map(n => n.href);
-const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
-// Premium page transitions — subtle y + opacity, no blur (blur causes black-screen on dark bg)
 const pageVariants = {
   initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0 },
@@ -35,8 +53,9 @@ interface MeData { name: string; initials: string; plan: string; role: string; }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [direction, setDirection] = useState(0);
+  const [, setDirection] = useState(0);
   const [me, setMe] = useState<MeData>({ name: "", initials: "", plan: "", role: "" });
+  const [lastSyncAgo, setLastSyncAgo] = useState<string>("just now");
   const isMobile = useIsMobile();
   const currentIdx = NAV_HREFS.findIndex(
     href => pathname === href || (href !== "/dashboard" && pathname.startsWith(href))
@@ -53,18 +72,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     fetchMe();
 
     // Auto-sync every 15 min in background — keeps campaign statuses fresh
-    // without requiring a manual "Sync now" click
+    let lastSyncTs = Date.now();
     const syncInterval = setInterval(() => {
       fetch("/api/sync", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ mode: "daily" }),
-      }).catch(() => {}); // silent — campaigns page will show updated data on next render
+      }).then(() => { lastSyncTs = Date.now(); }).catch(() => {});
     }, 15 * 60 * 1000);
 
-    // Update the chip immediately when the profile page saves a new display name.
-    // We apply the same formatting as /api/me and update local state directly —
-    // no server round-trip needed (server-side JWT can be stale right after updateUser).
+    // Update "last sync" label every minute (so the engine status feels alive)
+    const tickInterval = setInterval(() => {
+      const minutes = Math.floor((Date.now() - lastSyncTs) / 60_000);
+      if (minutes < 1) setLastSyncAgo("just now");
+      else if (minutes < 60) setLastSyncAgo(`${minutes}m ago`);
+      else setLastSyncAgo(`${Math.floor(minutes / 60)}h ago`);
+    }, 60 * 1000);
+
     function handleProfileUpdated(e: Event) {
       const raw = (e as CustomEvent<{ displayName: string }>).detail?.displayName;
       if (!raw) { fetchMe(); return; }
@@ -85,214 +109,115 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     return () => {
       clearInterval(syncInterval);
+      clearInterval(tickInterval);
       window.removeEventListener("helmperf:profile-updated", handleProfileUpdated);
     };
   }, []);
 
-
   return (
-    <div style={{ height: "100dvh", background: "#0d0d10", display: "flex", flexDirection: "column" }}>
+    <div className="hp-layout-root">
+      <style>{layoutStyles}</style>
 
       {/* ── Top Navigation Bar ─────────────────────────────────────────────── */}
       <motion.header
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-        style={{
-          position: "sticky", top: 0, zIndex: 50,
-          background: "rgba(13,13,16,0.85)",
-          backdropFilter: "blur(28px)",
-          WebkitBackdropFilter: "blur(28px)",
-          borderBottom: "1px solid rgba(255,255,255,0.05)",
-          display: "grid",
-          gridTemplateColumns: "1fr auto 1fr",
-          alignItems: "center",
-          padding: "10px 28px",
-          gap: 16,
-        }}>
+        className="hp-topbar"
+      >
 
-        {/* Left: Brand */}
-        <Link href="/dashboard" style={{ textDecoration: "none" }}>
-          <div style={{
-            fontWeight: 400, fontSize: 18,
-            color: "rgba(255,255,255,0.3)",
-            letterSpacing: "-0.02em",
-            cursor: "pointer",
-          }}>
-            Helmperf
-          </div>
-        </Link>
+        {/* Left: Helmperf brand + engine status */}
+        <div className="hp-topbar-left">
+          <Link href="/dashboard" className="hp-brand">
+            <span className="hp-brand-glyph">⊹</span>
+            <span className="hp-brand-name">Helmperf</span>
+          </Link>
 
-        {/* Center: Nav pill + dots (hidden on mobile) */}
-        <div style={{ display: isMobile ? "none" : "flex", flexDirection: "column", alignItems: "center", gap: 7 }}>
-          <nav style={{
-            display: "flex",
-            alignItems: "center",
-            background: "rgba(255,255,255,0.035)",
-            border: "1px solid rgba(255,255,255,0.07)",
-            borderRadius: 9999,
-            padding: "4px 5px",
-            gap: 1,
-          }}>
-            {NAV.map(({ href, label, icon: Icon }) => {
-              const active    = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
-              const targetIdx = NAV_HREFS.indexOf(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => setDirection(targetIdx > currentIdx ? -1 : 1)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "5px 13px",
-                    borderRadius: 9999,
-                    fontSize: 12,
-                    fontWeight: active ? 500 : 400,
-                    color: active ? "#000000" : "rgba(113,113,122,0.9)",
-                    textDecoration: "none",
-                    whiteSpace: "nowrap" as const,
-                    cursor: "pointer",
-                    position: "relative" as const,
-                    zIndex: 1,
-                    transition: "color 0.2s",
-                  }}
-                >
-                  {/* Sliding background pill — moves smoothly via layoutId */}
-                  {active && (
-                    <motion.span
-                      layoutId="nav-active-pill"
-                      style={{
-                        position: "absolute", inset: 0, borderRadius: 9999,
-                        background: "#ffffff",
-                        zIndex: -1,
-                      }}
-                      transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                    />
-                  )}
-                  <Icon size={14} strokeWidth={active ? 1.8 : 1.3} />
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Position dots — spring animated */}
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            {NAV.map((_, i) => (
-              <motion.div
-                key={i}
-                animate={{
-                  width:      i === currentIdx ? 16 : 3,
-                  opacity:    i === currentIdx ? 0.75 : 0.18,
-                  background: i === currentIdx ? "#ffffff" : "#ffffff",
-                }}
-                transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                style={{ height: 3, borderRadius: 99, background: "#ffffff" }}
-              />
-            ))}
-          </div>
+          {!isMobile && (
+            <div className="hp-engine-status">
+              <span className="hp-engine-dot" />
+              <span>Engine live · last scan {lastSyncAgo}</span>
+            </div>
+          )}
         </div>
 
-        {/* Right: Help + Account chip (help button hidden on mobile) */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "flex-end" }}>
+        {/* Center: Nav pills + dots (hidden on mobile) */}
+        {!isMobile && (
+          <div className="hp-nav-wrap">
+            <nav className="hp-nav-pills">
+              {NAV.map(({ href, label, icon: Icon }) => {
+                const active    = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+                const targetIdx = NAV_HREFS.indexOf(href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setDirection(targetIdx > currentIdx ? -1 : 1)}
+                    className={`hp-nav-pill ${active ? "active" : ""}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="hp-nav-active-pill"
+                        className="hp-nav-pill-bg"
+                        transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                      />
+                    )}
+                    <Icon size={13} strokeWidth={active ? 1.8 : 1.3} />
+                    <span className="hp-nav-pill-label">{label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
 
-          {/* Help button — hidden on mobile */}
-          <a
-            href="mailto:hello@helmperf.com?subject=Support request"
-            title="Get help"
-            style={{
-              width: 32, height: 32, borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.08)",
-              background: "rgba(255,255,255,0.03)",
-              display: isMobile ? "none" : "flex", alignItems: "center", justifyContent: "center",
-              color: "rgba(255,255,255,0.32)",
-              fontSize: 13, fontWeight: 600, textDecoration: "none",
-              transition: "color 0.15s, background 0.15s",
-              letterSpacing: "-0.01em",
-              flexShrink: 0,
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.65)";
-              (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.07)";
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.32)";
-              (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.03)";
-            }}
-          >
-            ?
-          </a>
-
-          {/* Account chip — simplified on mobile (no subtitle) */}
-          <Link href="/dashboard/profile" style={{ textDecoration: "none" }}>
-            <div style={{
-              borderRadius: 14,
-              border: "1px solid rgba(255,255,255,0.09)",
-              background: "rgba(255,255,255,0.03)",
-              padding: isMobile ? "7px 10px" : "7px 8px 7px 14px",
-              display: "flex", alignItems: "center",
-              justifyContent: "space-between",
-              gap: isMobile ? 10 : 14,
-              cursor: "pointer",
-              transition: "background 0.2s",
-            }}>
-              {!isMobile && (
-                <div>
-                  <div style={{
-                    fontSize: 13, letterSpacing: "-0.02em", fontWeight: 500,
-                    color: "rgba(255,255,255,0.85)", lineHeight: 1.25,
-                    whiteSpace: "nowrap",
-                  }}>
-                    {me.name || "—"}
-                  </div>
-                  <div style={{
-                    marginTop: 2, fontSize: 11,
-                    color: "rgba(255,255,255,0.38)",
-                    whiteSpace: "nowrap",
-                  }}>
-                    {me.role || "Owner"} · {me.plan || "…"}
-                  </div>
-                </div>
-              )}
-              <div style={{
-                height: 30, width: 30, borderRadius: 9, flexShrink: 0,
-                border: "1px solid rgba(255,255,255,0.10)",
-                background: "rgba(255,255,255,0.05)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 11, fontWeight: 600,
-                color: "rgba(255,255,255,0.70)",
-                letterSpacing: "0.01em",
-              }}>
-                {me.initials || "—"}
-              </div>
+            <div className="hp-nav-dots">
+              {NAV.map((_, i) => (
+                <motion.div
+                  key={i}
+                  className="hp-nav-dot"
+                  animate={{
+                    width:   i === currentIdx ? 16 : 3,
+                    opacity: i === currentIdx ? 0.85 : 0.18,
+                  }}
+                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                />
+              ))}
             </div>
+          </div>
+        )}
+
+        {/* Right: Help + Account chip */}
+        <div className="hp-topbar-right">
+          {!isMobile && (
+            <a
+              href="mailto:hello@helmperf.com?subject=Support request"
+              title="Get help"
+              className="hp-help-btn"
+            >
+              ?
+            </a>
+          )}
+
+          <Link href="/dashboard/profile" className="hp-user-pill">
+            {!isMobile && (
+              <div className="hp-user-info">
+                <div className="hp-user-name">{me.name || "—"}</div>
+                <div className="hp-user-meta">
+                  {me.role || "Owner"} · {me.plan || "…"}
+                </div>
+              </div>
+            )}
+            <div className="hp-user-avatar">{me.initials || "—"}</div>
           </Link>
         </div>
       </motion.header>
 
       {/* ── Page Content ───────────────────────────────────────────────────── */}
-      <main style={{
-        flex: 1,
-        overflow: "auto",
-        position: "relative",
-        paddingBottom: isMobile ? 72 : 0,
-        display: "flex",
-        flexDirection: "column",
-      }}>
-        {/* Ambient violet vignette at top */}
-        <div className="page-vignette" style={{
-          position: "absolute", top: 0, left: 0, right: 0, height: 300,
-          pointerEvents: "none", zIndex: 0,
-        }} />
+      <main className="hp-main" style={{ paddingBottom: isMobile ? 72 : 0 }}>
+        {/* Ambient sage vignette at top */}
+        <div className="hp-page-vignette" />
 
-        {/* Bannière sécurité postback — persiste au travers des navigations.
-            S'affiche uniquement si grace period active ou downgrade récent. */}
-        <div style={{
-          position: "relative", zIndex: 2,
-          padding: isMobile ? "12px 16px 0" : "16px 28px 0",
-        }}>
+        {/* Postback safety banner */}
+        <div className="hp-banner-wrap" style={{ padding: isMobile ? "12px 16px 0" : "16px 28px 0" }}>
           <PostbackSafetyBanner />
         </div>
 
@@ -309,27 +234,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {children}
           </motion.div>
         </AnimatePresence>
-
       </main>
 
-      {/* ── Mobile Bottom Tab Bar (mobile only) ───────────────────────────── */}
+      {/* ── Mobile Bottom Tab Bar ──────────────────────────────────────────── */}
       {isMobile && (
-        <nav style={{
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 100,
-          background: "rgba(13,13,16,0.95)",
-          backdropFilter: "blur(28px)",
-          WebkitBackdropFilter: "blur(28px)",
-          borderTop: "1px solid rgba(255,255,255,0.07)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-around",
-          height: 56,
-          paddingBottom: "env(safe-area-inset-bottom, 8px)",
-        }}>
+        <nav className="hp-mobile-tabs">
           {[
             { href: "/dashboard", label: "Performance", icon: IconGauge },
             { href: "/dashboard/campaigns", label: "Execution", icon: IconTarget },
@@ -339,32 +248,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           ].map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
             return (
-              <Link
-                key={href}
-                href={href}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 4,
-                  flex: 1,
-                  textDecoration: "none",
-                  padding: "8px 0",
-                  transition: "opacity 0.2s",
-                  opacity: active ? 1 : 0.7,
-                }}
-              >
-                <Icon size={14} strokeWidth={active ? 1.8 : 1.3} color={active ? "#ffffff" : "rgba(113,113,122,0.9)"} />
-                <span style={{
-                  fontSize: 9,
-                  fontWeight: active ? 500 : 400,
-                  color: active ? "#ffffff" : "rgba(113,113,122,0.9)",
-                  whiteSpace: "nowrap",
-                  lineHeight: 1.1,
-                }}>
-                  {label}
-                </span>
+              <Link key={href} href={href} className={`hp-mobile-tab ${active ? "active" : ""}`}>
+                <Icon size={14} strokeWidth={active ? 1.8 : 1.3} />
+                <span>{label}</span>
               </Link>
             );
           })}
@@ -373,3 +259,251 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
+
+const layoutStyles = `
+.hp-layout-root {
+  height: 100dvh;
+  background: var(--hp-bg, #0F1311);
+  color: var(--hp-bone, #E8E5DC);
+  font-family: 'Manrope', sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Topbar ─────────────────────────────────────────────────────────── */
+.hp-topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(15,19,17,0.7);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border-bottom: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 14px 28px;
+  gap: 16px;
+}
+@media (max-width: 768px) {
+  .hp-topbar { grid-template-columns: 1fr auto; padding: 12px 16px; }
+}
+
+.hp-topbar-left {
+  display: flex; align-items: center; gap: 18px; min-width: 0;
+}
+
+.hp-brand {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none;
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  color: var(--hp-sage-pale, #C6D2BE);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.hp-brand:hover { color: var(--hp-sage-bright, #8FA88F); }
+.hp-brand-glyph {
+  font-style: normal;
+  font-weight: 300;
+  font-size: 18px;
+  opacity: 0.65;
+  color: var(--hp-sage-bright, #8FA88F);
+}
+
+.hp-engine-status {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px;
+  border-radius: 24px;
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  background: var(--hp-sage-bg, rgba(143,168,143,.08));
+  color: var(--hp-sage-pale, #C6D2BE);
+  white-space: nowrap;
+}
+.hp-engine-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--hp-sage-bright, #8FA88F);
+  box-shadow: 0 0 6px rgba(143,168,143,.5);
+  animation: hp-pulse-soft 2.4s ease-in-out infinite;
+}
+@keyframes hp-pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ── Center nav ────────────────────────────────────────────────────── */
+.hp-nav-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+}
+.hp-nav-pills {
+  display: inline-flex; align-items: center;
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  border-radius: 9999px;
+  padding: 4px 5px;
+  gap: 1px;
+}
+.hp-nav-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--hp-bone-soft, #B5B2A7);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  transition: color 0.2s;
+}
+.hp-nav-pill:hover { color: var(--hp-bone, #E8E5DC); }
+.hp-nav-pill.active {
+  font-weight: 600;
+  color: var(--hp-bg, #0F1311);
+}
+.hp-nav-pill-bg {
+  position: absolute; inset: 0;
+  border-radius: 9999px;
+  background: var(--hp-sage, #6B8F70);
+  z-index: -1;
+}
+.hp-nav-pill-label {}
+
+.hp-nav-dots {
+  display: flex; align-items: center; gap: 4px;
+}
+.hp-nav-dot {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--hp-bone, #E8E5DC);
+}
+
+/* ── Right side ────────────────────────────────────────────────────── */
+.hp-topbar-right {
+  display: flex; align-items: center; gap: 8px;
+  justify-content: flex-end;
+}
+
+.hp-help-btn {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--hp-divider-strong, rgba(232,229,220,.14));
+  background: var(--hp-bg-2, #161A18);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--hp-bone-soft, #B5B2A7);
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+.hp-help-btn:hover {
+  color: var(--hp-sage-bright, #8FA88F);
+  background: var(--hp-sage-bg, rgba(143,168,143,.08));
+  border-color: rgba(143,168,143,0.3);
+}
+
+.hp-user-pill {
+  display: flex; align-items: center; gap: 11px;
+  padding: 5px 5px 5px 13px;
+  border-radius: 100px;
+  background: var(--hp-bg-2, #161A18);
+  border: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.hp-user-pill:hover {
+  border-color: var(--hp-sage-bright, #8FA88F);
+  background: var(--hp-sage-bg, rgba(143,168,143,.08));
+}
+@media (max-width: 768px) {
+  .hp-user-pill { padding: 5px; }
+}
+
+.hp-user-info { white-space: nowrap; }
+.hp-user-name {
+  font-size: 12px; font-weight: 500;
+  color: var(--hp-bone, #E8E5DC);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.hp-user-meta {
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--hp-sage-bright, #8FA88F);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+
+.hp-user-avatar {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--hp-sage, #6B8F70);
+  color: var(--hp-bg, #0F1311);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+/* ── Main + ambient ─────────────────────────────────────────────────── */
+.hp-main {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.hp-page-vignette {
+  position: absolute; top: 0; left: 0; right: 0; height: 400px;
+  pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse at top, var(--hp-sage-bg, rgba(143,168,143,.08)), transparent 60%);
+}
+
+.hp-banner-wrap {
+  position: relative; z-index: 2;
+}
+
+/* ── Mobile bottom tabs ─────────────────────────────────────────────── */
+.hp-mobile-tabs {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(15,19,17,0.95);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border-top: 1px solid var(--hp-divider, rgba(232,229,220,.08));
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 56px;
+  padding-bottom: env(safe-area-inset-bottom, 8px);
+}
+.hp-mobile-tab {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px; flex: 1;
+  text-decoration: none;
+  padding: 8px 0;
+  color: var(--hp-bone-mute, #797772);
+  transition: color 0.2s;
+}
+.hp-mobile-tab.active { color: var(--hp-sage-pale, #C6D2BE); }
+.hp-mobile-tab span {
+  font-size: 9px;
+  font-weight: 400;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.hp-mobile-tab.active span { font-weight: 500; }
+`;

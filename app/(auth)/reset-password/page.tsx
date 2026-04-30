@@ -136,11 +136,22 @@ export default function ResetPasswordPage() {
           ) : (
             /* ── Form state ── */
             <motion.div key="form" initial={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <p style={{ fontSize: 22, fontWeight: 200, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.90)", margin: "0 0 6px" }}>
-                Helmperf
-              </p>
-              <p style={{ fontSize: 13, color: "rgba(255,255,255,0.30)", margin: "0 0 24px" }}>
-                Enter and confirm your new password.
+              <h1 style={{
+                fontFamily: "'Fraunces', serif",
+                fontWeight: 300, fontStyle: "italic",
+                fontSize: 28, letterSpacing: "-0.025em",
+                color: "var(--hp-bone, #E8E5DC)",
+                margin: "0 0 8px", lineHeight: 1.1,
+              }}>
+                Set a new <em style={{ fontFamily: "'Newsreader', serif", color: "var(--hp-sage-pale, #C6D2BE)" }}>password.</em>
+              </h1>
+              <p style={{
+                fontFamily: "'Newsreader', serif",
+                fontStyle: "italic",
+                fontSize: 13, color: "var(--hp-bone-mute, #797772)",
+                margin: "0 0 24px", lineHeight: 1.5,
+              }}>
+                — Enter and confirm your new password.
               </p>
 
               <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>

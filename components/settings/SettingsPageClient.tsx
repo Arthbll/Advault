@@ -1620,7 +1620,7 @@ export default function SettingsPageClient({
   const title = SHELL_TITLES[tab];
 
   return (
-    <div style={{ height: "calc(100vh - 56px)", overflowY: "auto", background: "#0d0d10" }}>
+    <div style={{ height: "calc(100vh - 56px)", overflowY: "auto", background: "var(--hp-bg, #0F1311)", color: "var(--hp-bone, #E8E5DC)" }}>
       <div style={{
         display: "grid", gridTemplateColumns: "240px 1fr",
         gap: 32, padding: 32, maxWidth: 1580, margin: "0 auto", alignItems: "start",
@@ -1628,19 +1628,38 @@ export default function SettingsPageClient({
 
         {/* ── Sidebar ── */}
         <aside style={{
-          borderRadius: 28, border: "1px solid rgba(255,255,255,0.06)",
-          background: "linear-gradient(180deg,rgba(12,13,18,0.98),rgba(9,10,15,0.96))",
+          borderRadius: 18, border: "1px solid var(--hp-divider, rgba(232,229,220,.08))",
+          background: "var(--hp-bg-2, #161A18)",
           overflow: "hidden", position: "sticky", top: 32,
         }}>
-          <div style={{ padding: "28px 24px 22px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-            <div style={{ fontSize: 22, fontWeight: 200, letterSpacing: "-0.04em" }}>Helmperf</div>
-            <div style={{ marginTop: 4, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.24em", color: "rgba(255,255,255,0.28)" }}>
+          <div style={{ padding: "26px 24px 20px", borderBottom: "1px solid var(--hp-divider, rgba(232,229,220,.08))" }}>
+            <div style={{
+              fontFamily: "'Fraunces', serif",
+              fontStyle: "italic", fontWeight: 500,
+              fontSize: 22, letterSpacing: "-0.01em",
+              color: "var(--hp-sage-pale, #C6D2BE)",
+              display: "flex", alignItems: "center", gap: 8,
+            }}>
+              <span style={{ fontStyle: "normal", fontWeight: 300, fontSize: 18, opacity: 0.65, color: "var(--hp-sage-bright)" }}>⊹</span>
+              Helmperf
+            </div>
+            <div style={{
+              marginTop: 6,
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: 10, textTransform: "uppercase", letterSpacing: "0.18em",
+              color: "var(--hp-bone-mute, #797772)",
+            }}>
               Settings section
             </div>
           </div>
-          <div style={{ padding: "18px 16px" }}>
-            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.24em", color: "rgba(255,255,255,0.24)", padding: "0 12px", marginBottom: 10 }}>
-              Sections
+          <div style={{ padding: "16px 12px" }}>
+            <div style={{
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: 9, textTransform: "uppercase", letterSpacing: "0.22em",
+              color: "var(--hp-bone-faint, #4D4C48)",
+              padding: "0 10px", marginBottom: 8,
+            }}>
+              ⌁ Sections
             </div>
             {NAV_ITEMS.map(item => {
               const active = tab === item.id;
@@ -1650,12 +1669,27 @@ export default function SettingsPageClient({
                   onClick={() => setTab(item.id)}
                   style={{
                     display: "block", width: "100%", textAlign: "left",
-                    borderRadius: 16, padding: "14px 16px", marginBottom: 8, cursor: "pointer",
-                    fontSize: 14,
-                    border: active ? "1px solid rgba(52,211,153,0.18)" : "1px solid rgba(255,255,255,0.06)",
-                    background: active ? "rgba(16,185,129,0.08)" : "rgba(255,255,255,0.02)",
-                    color: active ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.58)",
-                    transition: "all 0.2s",
+                    borderRadius: 10, padding: "11px 14px", marginBottom: 4, cursor: "pointer",
+                    fontSize: 13,
+                    fontFamily: "'Manrope', sans-serif",
+                    fontWeight: active ? 500 : 400,
+                    border: "1px solid transparent",
+                    background: active ? "var(--hp-sage-bg, rgba(143,168,143,.08))" : "transparent",
+                    color: active ? "var(--hp-sage-pale, #C6D2BE)" : "var(--hp-bone-soft, #B5B2A7)",
+                    borderLeft: active ? "2px solid var(--hp-sage, #6B8F70)" : "2px solid transparent",
+                    transition: "all 0.15s",
+                  }}
+                  onMouseEnter={e => {
+                    if (!active) {
+                      (e.currentTarget as HTMLElement).style.background = "var(--hp-bg-3, #1C2120)";
+                      (e.currentTarget as HTMLElement).style.color = "var(--hp-bone, #E8E5DC)";
+                    }
+                  }}
+                  onMouseLeave={e => {
+                    if (!active) {
+                      (e.currentTarget as HTMLElement).style.background = "transparent";
+                      (e.currentTarget as HTMLElement).style.color = "var(--hp-bone-soft, #B5B2A7)";
+                    }
                   }}
                 >
                   {item.label}
@@ -1668,25 +1702,44 @@ export default function SettingsPageClient({
 
         {/* ── Main shell ── */}
         <main style={{
-          borderRadius: 30, border: "1px solid rgba(255,255,255,0.06)",
-          background: "linear-gradient(180deg,rgba(11,12,18,0.98),rgba(8,9,14,0.98))",
-          boxShadow: "0 0 0 1px rgba(255,255,255,0.02),0 35px 120px rgba(0,0,0,0.45)",
+          borderRadius: 18, border: "1px solid var(--hp-divider, rgba(232,229,220,.08))",
+          background: "var(--hp-bg-2, #161A18)",
           overflow: "hidden",
         }}>
           {/* Shell header */}
           <div style={{
             padding: "28px 32px 26px",
-            borderBottom: "1px solid rgba(255,255,255,0.06)",
-            background: "radial-gradient(circle at 22% 0%,rgba(99,102,241,0.08),transparent 34%)",
+            borderBottom: "1px solid var(--hp-divider, rgba(232,229,220,.08))",
+            background: "radial-gradient(circle at 22% 0%,rgba(143,168,143,0.06),transparent 34%)",
           }}>
-            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.24em", color: "rgba(110,231,183,0.8)", marginBottom: 10 }}>
+            <div style={{
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: 10, textTransform: "uppercase", letterSpacing: "0.18em",
+              color: "var(--hp-sage-bright, #8FA88F)",
+              marginBottom: 12,
+              display: "inline-flex", alignItems: "center", gap: 10,
+            }}>
+              <span style={{ width: 18, height: 1, background: "var(--hp-sage-bright)" }} />
               {eyebrow}
             </div>
-            <div style={{ fontSize: 42, fontWeight: 200, letterSpacing: "-0.05em", lineHeight: 1.0, color: "rgba(255,255,255,0.92)", whiteSpace: "pre-line" }}>
+            <h1 style={{
+              fontFamily: "'Fraunces', serif",
+              fontWeight: 300, fontStyle: "italic",
+              fontSize: "clamp(32px, 4vw, 48px)",
+              lineHeight: 1, letterSpacing: "-0.02em",
+              color: "var(--hp-bone, #E8E5DC)",
+              margin: 0, whiteSpace: "pre-line",
+            }}>
               {title}
-            </div>
-            <p style={{ marginTop: 14, maxWidth: 680, color: "rgba(255,255,255,0.46)", fontSize: 15, lineHeight: 1.75 }}>
-              {sub}
+            </h1>
+            <p style={{
+              fontFamily: "'Newsreader', serif",
+              fontStyle: "italic", fontWeight: 300,
+              marginTop: 12, maxWidth: 680,
+              color: "var(--hp-bone-mute, #797772)",
+              fontSize: 15, lineHeight: 1.6,
+            }}>
+              — {sub}
             </p>
           </div>
 

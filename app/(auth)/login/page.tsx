@@ -156,10 +156,10 @@ function LoginPageInner() {
       {/* ── Card ──────────────────────────────────────────────────────────────── */}
       <div
         style={{
-          background: "linear-gradient(180deg, rgba(18,19,28,0.97) 0%, rgba(10,11,18,0.99) 100%)",
-          border: "1px solid rgba(255,255,255,0.09)",
-          borderRadius: 24,
-          boxShadow: "0 32px 80px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07)",
+          background: "var(--hp-bg-2, #161A18)",
+          border: "1px solid var(--hp-divider, rgba(232,229,220,.08))",
+          borderRadius: 18,
+          boxShadow: "0 32px 80px rgba(0,0,0,0.45)",
           padding: "32px 32px 28px",
           display: "flex",
           flexDirection: "column",
@@ -170,18 +170,43 @@ function LoginPageInner() {
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 28 }}>
           <LogoIcon size={38} />
           <div>
-            <p style={{ fontSize: 18, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.92)", margin: 0, lineHeight: 1 }}>
+            <p style={{
+              fontFamily: "'Fraunces', serif",
+              fontStyle: "italic", fontWeight: 500,
+              fontSize: 20, letterSpacing: "-0.01em",
+              color: "var(--hp-sage-pale, #C6D2BE)",
+              margin: 0, lineHeight: 1,
+            }}>
               Helmperf
             </p>
-            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.20em", color: "rgba(255,255,255,0.22)", margin: "4px 0 0" }}>
+            <p style={{
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: 10, textTransform: "uppercase", letterSpacing: "0.18em",
+              color: "var(--hp-bone-mute, #797772)",
+              margin: "5px 0 0",
+            }}>
               Campaign decision engine
             </p>
           </div>
         </div>
 
         {/* Headline */}
-        <p style={{ fontSize: 22, fontWeight: 300, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.90)", margin: "0 0 24px", lineHeight: 1.2 }}>
-          Sign in to Helmperf
+        <h1 style={{
+          fontFamily: "'Fraunces', serif",
+          fontWeight: 300, fontStyle: "italic",
+          fontSize: 32, letterSpacing: "-0.025em",
+          color: "var(--hp-bone, #E8E5DC)",
+          margin: "0 0 8px", lineHeight: 1.1,
+        }}>
+          Welcome <em style={{ fontFamily: "'Newsreader', serif", color: "var(--hp-sage-pale, #C6D2BE)" }}>back.</em>
+        </h1>
+        <p style={{
+          fontFamily: "'Newsreader', serif",
+          fontStyle: "italic",
+          fontSize: 14, color: "var(--hp-bone-mute, #797772)",
+          margin: "0 0 24px", lineHeight: 1.5,
+        }}>
+          — Sign in to your engine.
         </p>
 
         <AnimatePresence mode="wait">
