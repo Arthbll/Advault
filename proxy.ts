@@ -31,6 +31,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Mode démo (?demo=auto ou ?demo=reco) : on laisse voir l'intérieur du dashboard
+  // sans connexion. Le mode démo est 100% côté navigateur (fausses données, zéro
+  // écriture en base) ; les vraies routes /api/* restent protégées par la session.
+  const demo = request.nextUrl.searchParams.get("demo");
+  if (pathname.startsWith("/dashboard") && (demo === "auto" || demo === "reco")) {
+    return NextResponse.next();
+  }
+
   return updateSession(request);
 }
 
