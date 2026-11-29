@@ -204,15 +204,23 @@ async function getDashboardData(userId: string, dateFrom: string, dateTo: string
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ demo?: string }>;
+}) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const demo = (await searchParams)?.demo;
+  const isDemo = demo === "auto" || demo === "reco";
+  // Mode démo sans connexion : userId bidon (aucune donnée réelle), le dashboard
+  // affiche ses fausses données côté navigateur.
+  if (!user && !isDemo) redirect("/login");
 
   const dateFrom  = iso30DaysAgo();
   const dateTo    = isoToday();
   const { totals, chartData, networkBreakdown, activeCampaigns, alerts, topCampaigns, trend, needsSync } =
-    await getDashboardData(user.id, dateFrom, dateTo);
+    await getDashboardData(user?.id ?? "demo-no-user", dateFrom, dateTo);
 
   return (
     <BentoDashboard
