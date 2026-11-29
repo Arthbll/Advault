@@ -31,6 +31,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Connexion désactivée (app solo, aucun autre utilisateur). Pour la remettre :
+  // supprimer cette ligne, le guard Supabase ci-dessous redevient actif.
+  return NextResponse.next();
+  // eslint-disable-next-line no-unreachable
   return updateSession(request);
 }
 
